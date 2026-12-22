@@ -408,7 +408,7 @@ function BuildView() {
           <AttributionChart loadings={loadings} active={active} expectedExcess={expectedExcess} />
           <p className="wl-fnote">
             Each bar is a factor's contribution to expected return: your loading ×
-            that factor's historical premium. Greyed factors are switched off in the
+            that factor's historical premium. Grayed factors are switched off in the
             current model. The four <span className="fl-ext-tag">ext</span> factors
             only count once you select the Extended model.
           </p>

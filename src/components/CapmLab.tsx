@@ -23,7 +23,7 @@ const signedPct = (x: number, dp = 1) => `${x >= 0 ? "+" : ""}${(x * 100).toFixe
 
 type Point = { m: number; a: number };
 
-function simulateSample(
+export function simulateSample(
   beta: number,
   alpha: number,
   idio: number,
@@ -42,7 +42,7 @@ function simulateSample(
   return pts;
 }
 
-function ols(pts: Point[]) {
+export function ols(pts: Point[]) {
   const n = pts.length;
   if (n < 2) return { beta: 0, alpha: 0, r2: 0 };
   let sm = 0;

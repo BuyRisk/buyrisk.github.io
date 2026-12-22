@@ -6,7 +6,7 @@
 // of investor cash flows). The shortfall is the cost of mistimed buying/selling.
 // Fund-level gaps, asset-weighted; includes dead funds. Source: CRSP MF database.
 // Case funds are ANONYMIZED (described by era/category, not named) pending the
-// WRDS licence-scope answer; the returns and gaps are unchanged.
+// WRDS license-scope answer; the returns and gaps are unchanged.
 
 export interface BehaviorGapCase {
   name: string;

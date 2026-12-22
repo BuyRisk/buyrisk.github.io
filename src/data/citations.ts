@@ -678,13 +678,13 @@ export const DATASETS: Record<string, Dataset> = {
     name: "CRSP S&P 500 Indexes & Daily Constituents",
     publisher: "Center for Research in Security Prices, LLC, via WRDS",
     url: "https://www.crsp.org/",
-    note: "Source: CRSP®, Center for Research in Security Prices, The University of Chicago. Used with permission. All rights reserved. We ship only index-level aggregates — month-end concentration, index returns, and decade snapshots of the top-10 tickers by weight; no per-stock time series is redistributed. Pending written confirmation of the licence's scope for public educational use.",
+    note: "Source: CRSP®, Center for Research in Security Prices, The University of Chicago. Used with permission. All rights reserved. We ship only index-level aggregates — month-end concentration, index returns, and decade snapshots of the top-10 tickers by weight; no per-stock time series is redistributed. Pending written confirmation of the license's scope for public educational use.",
   },
   crspMf: {
     name: "CRSP Survivor-Bias-Free US Mutual Fund Database",
     publisher: "Center for Research in Security Prices, LLC, via WRDS",
     url: "https://www.crsp.org/",
-    note: "Source: CRSP®, Center for Research in Security Prices, The University of Chicago. Used with permission. All rights reserved. The behavior gap is computed from fund monthly returns and net assets; only universe-level aggregates and a few anonymized illustrative cases (described by era and category, not named) are published — no per-fund panel is redistributed. Pending written confirmation of the licence's scope for public educational use.",
+    note: "Source: CRSP®, Center for Research in Security Prices, The University of Chicago. Used with permission. All rights reserved. The behavior gap is computed from fund monthly returns and net assets; only universe-level aggregates and a few anonymized illustrative cases (described by era and category, not named) are published — no per-fund panel is redistributed. Pending written confirmation of the license's scope for public educational use.",
   },
   irsRevProc: {
     name: "IRS Revenue Procedures (annual inflation adjustments) & H.R.1 (2025)",
@@ -696,7 +696,7 @@ export const DATASETS: Record<string, Dataset> = {
     name: "Thomson Reuters Mutual Fund Holdings (s12)",
     publisher: "LSEG / Refinitiv, via WRDS",
     url: "https://wrds-www.wharton.upenn.edu/",
-    note: "Used under license. Fund portfolio overlap is computed from quarterly holdings filings; only anonymized fund-level summaries are published (Fund A–L, ordered by assets) — no names, no positions. Pending written confirmation of the licence's scope for public educational use.",
+    note: "Used under license. Fund portfolio overlap is computed from quarterly holdings filings; only anonymized fund-level summaries are published (Fund A–L, ordered by assets) — no names, no positions. Pending written confirmation of the license's scope for public educational use.",
   },
   shiller: {
     name: "U.S. Stock Markets 1871–Present and CAPE Ratio",

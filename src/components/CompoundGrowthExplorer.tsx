@@ -29,7 +29,7 @@ type Projection = {
   depletedYear: number | null;
 };
 
-function project(
+export function project(
   principal: number,
   monthly: number,
   baseRatePct: number,
@@ -96,7 +96,7 @@ function project(
  * solution, no iteration. Can be negative if the starting amount alone already
  * overshoots the target (the caller clamps at zero and explains).
  */
-function requiredMonthly(
+export function requiredMonthly(
   target: number,
   principal: number,
   annualRatePct: number,
@@ -123,7 +123,7 @@ const HC_DISCOUNT = 3; // % real
  * `growthPct`/yr from its value at `startAge`, discounted back at
  * `discountPct`/yr. Falls to zero at retirement.
  */
-function humanCapital(
+export function humanCapital(
   atAge: number,
   startAge: number,
   income: number,
@@ -223,7 +223,7 @@ type NumberFieldProps = {
 };
 
 /**
- * A labelled control that can be set either by dragging the slider or by
+ * A labeled control that can be set either by dragging the slider or by
  * typing an exact value. Typed values outside [min, max] surface a small
  * "value out of range" message and are not applied to the projection until
  * corrected; the slider always reflects the last valid committed value.
@@ -442,7 +442,7 @@ const RET_SEED = 24681;
  * timeline has failed. This is Bengen's / the Trinity study's experiment, run
  * over bootstrapped history instead of a single rolling window.
  */
-function survivalFrom(returns: number[][], withdrawalPct: number, years: number): number {
+export function survivalFrom(returns: number[][], withdrawalPct: number, years: number): number {
   const w = withdrawalPct / 100;
   let survived = 0;
   for (let p = 0; p < returns.length; p++) {
@@ -804,7 +804,7 @@ export default function CompoundGrowthExplorer() {
   const feesVary = activePhases.some((p) => p.fee != null && p.fee !== fee);
 
   // Life phases change your *contribution* (a raise, the kids leaving home). They
-  // are contributions-only — retirement spending is modelled by the withdrawal
+  // are contributions-only — retirement spending is modeled by the withdrawal
   // box below, so there is only ever one drawdown and no double-counting.
   const canAddLife = activePhases.length < 4;
 
@@ -1157,7 +1157,7 @@ export default function CompoundGrowthExplorer() {
             )}
             <p className="cge-note" style={{ marginTop: "0.3rem" }}>
               Life phases change your <strong>contribution</strong> from a chosen year on (a raise, or the kids leaving
-              home). They add money only — <strong>retirement spending is modelled by the withdrawal box below.</strong>
+              home). They add money only — <strong>retirement spending is modeled by the withdrawal box below.</strong>
             </p>
           </>
         )}

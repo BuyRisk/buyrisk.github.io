@@ -23,7 +23,7 @@ import { NOMINAL_TIP } from "../lib/returnBasis";
 const currency = (n: number) => formatMoney(n);
 
 /** Two-stage DCF per share: 10 years at g, terminal Gordon growth at gT, discount r. */
-function fairValue(cf1: number, g: number, gT: number, r: number): number {
+export function fairValue(cf1: number, g: number, gT: number, r: number): number {
   if (r <= gT + 0.0001) return Infinity; // Gordon blows up as r → g∞
   let pv = 0;
   let cf = cf1;
@@ -37,7 +37,7 @@ function fairValue(cf1: number, g: number, gT: number, r: number): number {
 }
 
 /** Growth the market price implies at discount rate r (bisection on g). */
-function impliedGrowth(cf1: number, gT: number, r: number, price: number): number | null {
+export function impliedGrowth(cf1: number, gT: number, r: number, price: number): number | null {
   let lo = -0.5, hi = 0.6;
   if (fairValue(cf1, lo, gT, r) > price || fairValue(cf1, hi, gT, r) < price) return null;
   for (let i = 0; i < 60; i++) {
@@ -176,7 +176,7 @@ export default function FairPriceLab() {
 }
 
 /** Share of total value sitting in the terminal (post-year-10) block. */
-function terminalShare(cf1: number, g: number, gT: number, r: number): number {
+export function terminalShare(cf1: number, g: number, gT: number, r: number): number {
   const total = fairValue(cf1, g, gT, r);
   if (!Number.isFinite(total) || total <= 0) return 0;
   let pv10 = 0;

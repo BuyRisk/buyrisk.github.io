@@ -29,7 +29,7 @@ const FUNDS: Record<FundType, { label: string; turnover: number; stFrac: number 
 
 /** Simulate the taxable account year by year, tracking the liquidation value
  *  (what you'd keep after selling) and the running taxes paid, split by source. */
-function simulate(P: number, r: number, divY: number, fund: { turnover: number; stFrac: number }, cg: number, ord: number, n: number) {
+export function simulate(P: number, r: number, divY: number, fund: { turnover: number; stFrac: number }, cg: number, ord: number, n: number) {
   let V = P, B = P;
   const shelt: number[] = [P];
   const taxLiq: number[] = [P];

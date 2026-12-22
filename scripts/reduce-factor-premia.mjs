@@ -3,7 +3,7 @@
  *
  * Extends the Fama-French factor lab beyond FF5 with four curated, well-known
  * "extended" factors, and builds the alpha-decay ladder that is the tool's
- * centrepiece.
+ * centerpiece.
  *
  *  New factors (US long-short, monthly):
  *   • Momentum   — Ken French UMD          (data/sources/french, in-repo)

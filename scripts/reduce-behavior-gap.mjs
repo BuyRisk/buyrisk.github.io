@@ -18,7 +18,7 @@
  * Headline = Σ wᵢ·(·) / Σ wᵢ, weight wᵢ = mean TNA (the "average dollar").
  *
  * Only universe-level aggregates + a few illustrative fund gaps are emitted —
- * no full per-fund panel leaves this script (CRSP licence firewall).
+ * no full per-fund panel leaves this script (CRSP license firewall).
  *
  * Data source: crsp_mf/Fund Summary.csv (classification), crsp_mf/Monthly
  * Returns.csv (caldt, crsp_fundno, mtna [$millions], mret, mnav), sorted by
@@ -283,7 +283,7 @@ async function main() {
     const key = display.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    // ANONYMIZED pending the WRDS licence-scope answer: describe by era/category,
+    // ANONYMIZED pending the WRDS license-scope answer: describe by era/category,
     // never by name (map new cases here; fallback keeps them nameless).
     const ANON = {
       "Allianz Funds: Allianz RCM Innovation Fund": "A dot-com era innovation fund",

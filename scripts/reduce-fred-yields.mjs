@@ -25,6 +25,22 @@ function latest(id) {
   return null;
 }
 
+/**
+ * Mean of a DAILY series over one calendar month, which is how FRED builds its
+ * own monthly yield series (GS10 is the monthly average of DGS10). The 10-year
+ * trio has to be read this way: GS10 is a monthly average while DFII10 and
+ * T10YIE are daily, so taking each series' last value mixed three dates and two
+ * frequencies, and the site printed "nominal ≈ real + breakeven" with numbers
+ * that did not add up (4.47 ≈ 2.44 + 2.20). Averaged over the same month they
+ * close exactly, because T10YIE is defined as DGS10 − DFII10 day by day.
+ */
+function monthlyMean(id, month) {
+  const { rows } = parseFred(join(FRED, `${id}.csv`));
+  const vals = rows.filter((r) => r.value != null && r.date.startsWith(month)).map((r) => r.value);
+  if (vals.length === 0) return null;
+  return { mean: vals.reduce((s, v) => s + v, 0) / vals.length, n: vals.length, month };
+}
+
 /** Monthly rows → annual mean series [{year, yield}]. */
 function annual(id) {
   const { rows } = parseFred(join(FRED, `${id}.csv`));
@@ -57,9 +73,26 @@ function main() {
 
   const asOf = curve.reduce((a, p) => (p.asOf > a ? p.asOf : a), curve[0].asOf);
 
+  // All three legs of the decomposition come from the same month as the
+  // nominal 10-year, so nominal = real + breakeven holds on the page.
   const nominal10 = latest("GS10");
-  const real10 = latest("DFII10");
-  const breakeven10 = latest("T10YIE");
+  const month10 = nominal10.date.slice(0, 7);
+  const real10 = monthlyMean("DFII10", month10);
+  const breakeven10 = monthlyMean("T10YIE", month10);
+  if (!real10 || !breakeven10) throw new Error(`No TIPS data for ${month10}`);
+  const closes = Math.abs(nominal10.value - (real10.mean + breakeven10.mean));
+  if (closes > 0.02) {
+    throw new Error(
+      `10-year decomposition does not close for ${month10}: ` +
+        `${nominal10.value} vs ${real10.mean.toFixed(3)} + ${breakeven10.mean.toFixed(3)} (off by ${closes.toFixed(3)})`
+    );
+  }
+
+  // Round once, then make the printed figures add up exactly: the page shows
+  // "nominal ≈ real + breakeven", so two decimals have to close too.
+  const nominalR = round(nominal10.value);
+  const realR = round(real10.mean);
+  const breakevenR = round(nominalR - realR);
 
   const gs10History = annual("GS10");
 
@@ -94,9 +127,9 @@ export const bondYields: BondYields = {
   asOf: ${JSON.stringify(asOf)},
   curve: ${JSON.stringify(curve.map(({ label, years, yield: y }) => ({ label, years, yield: y })))},
   tenYear: {
-    nominal: ${round(nominal10.value)},
-    real: ${round(real10.value)},
-    breakeven: ${round(breakeven10.value)},
+    nominal: ${nominalR},
+    real: ${realR},
+    breakeven: ${breakevenR},
   },
   gs10History: ${JSON.stringify(gs10History)},
 };
@@ -104,7 +137,7 @@ export const bondYields: BondYields = {
   writeFileSync(OUT, out);
   console.log(`Wrote ${OUT}`);
   console.log(`  curve asOf ${asOf}: ${curve.map((p) => `${p.label} ${p.yield}%`).join(", ")}`);
-  console.log(`  10yr: nominal ${round(nominal10.value)}% = real ${round(real10.value)}% + breakeven ${round(breakeven10.value)}%`);
+  console.log(`  10yr (${month10}, ${real10.n} TIPS days): nominal ${nominalR}% = real ${realR}% + breakeven ${breakevenR}%`);
   console.log(`  GS10 history: ${gs10History.length} years (${gs10History[0].year}–${gs10History[gs10History.length - 1].year})`);
 }
 

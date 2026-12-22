@@ -54,7 +54,7 @@ interface SimResult {
   priceToRent: number;
 }
 
-function simulate(inp: Inputs): SimResult {
+export function simulate(inp: Inputs): SimResult {
   const months = Math.round(inp.years * 12);
   const loan = inp.price * (1 - inp.downPct / 100);
   const upfront = inp.price * (inp.downPct / 100) + inp.price * (inp.buyClosing / 100);

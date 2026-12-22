@@ -1,0 +1,408 @@
+/**
+ * src/lib/portfolio.ts — the mean-variance math behind the Portfolio
+ * Playground, the CAPM lab, the frontier chart and the Monte Carlo fans.
+ *
+ * Every expectation here is worked out independently of the implementation:
+ * the two-asset variance from its closed form, the diversification limit from
+ * σ/√N, the market-factor floor from the single-factor decomposition, Cholesky
+ * from L·Lᵀ = A, the PRNG from the published mulberry32 algorithm rewritten
+ * here, and the Monte Carlo from the analytic moments of geometric Brownian
+ * motion.
+ */
+import { suite } from "../harness.mjs";
+import { lib } from "../load.mjs";
+
+/** Sample Pearson correlation of two equal-length series. */
+function corr(a, b) {
+  const n = a.length;
+  const ma = a.reduce((s, x) => s + x, 0) / n;
+  const mb = b.reduce((s, x) => s + x, 0) / n;
+  let sab = 0;
+  let saa = 0;
+  let sbb = 0;
+  for (let i = 0; i < n; i++) {
+    const da = a[i] - ma;
+    const db = b[i] - mb;
+    sab += da * db;
+    saa += da * da;
+    sbb += db * db;
+  }
+  return sab / Math.sqrt(saa * sbb);
+}
+
+const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+const sd = (a) => {
+  const m = mean(a);
+  return Math.sqrt(a.reduce((s, x) => s + (x - m) * (x - m), 0) / (a.length - 1));
+};
+
+suite("portfolio", async (t) => {
+  const P = await lib("portfolio");
+
+  // -------------------------------------------------------------------------
+  t.group("correlation and covariance");
+
+  const twoAssets = [
+    { id: "a", name: "A", mu: 0.1, sigma: 0.2, marketCorr: 0.8, color: "" },
+    { id: "b", name: "B", mu: 0.05, sigma: 0.1, marketCorr: 0.5, color: "" },
+  ];
+
+  const C2 = P.correlationMatrix(twoAssets, 0.3);
+  t.eq("2-asset: diagonal is 1", C2[0][0], 1);
+  t.eq("2-asset: pairCorr used directly", C2[0][1], 0.3);
+  t.eq("2-asset: matrix is symmetric", C2[1][0], 0.3);
+
+  const Cclamp = P.correlationMatrix(twoAssets, 1);
+  t.eq("perfect correlation is clamped off the singular edge", Cclamp[0][1], 0.999);
+  t.eq("perfect anti-correlation is clamped too", P.correlationMatrix(twoAssets, -1)[0][1], -0.999);
+
+  // With three assets the pair value is ignored and correlations come from the
+  // single market factor: corr(i,j) = c_i · c_j.
+  const three = [
+    { id: "a", name: "A", mu: 0.1, sigma: 0.2, marketCorr: 0.8, color: "" },
+    { id: "b", name: "B", mu: 0.05, sigma: 0.1, marketCorr: 0.5, color: "" },
+    { id: "c", name: "C", mu: 0.08, sigma: 0.15, marketCorr: -0.4, color: "" },
+  ];
+  const C3 = P.correlationMatrix(three, 0.9);
+  t.near("market factor: corr(A,B) = 0.8 × 0.5", C3[0][1], 0.4, 1e-12);
+  t.near("market factor: corr(A,C) = 0.8 × −0.4", C3[0][2], -0.32, 1e-12);
+  t.eq("market factor: still symmetric", C3[2][1], C3[1][2]);
+  t.every("market factor: diagonal stays 1", [0, 1, 2], (i) => C3[i][i] === 1);
+
+  const cov = P.covarianceMatrix(C2, [0.2, 0.1]);
+  t.near("cov diagonal is σ²", cov[0][0], 0.04, 1e-12);
+  t.near("cov off-diagonal is ρ·σ₁·σ₂", cov[0][1], 0.3 * 0.2 * 0.1, 1e-12);
+
+  // -------------------------------------------------------------------------
+  t.group("portfolio statistics, against closed forms");
+
+  // w = (0.6, 0.4), σ = (0.2, 0.1), ρ = 0.3
+  //   σ²_p = 0.36(0.04) + 0.16(0.01) + 2(0.6)(0.4)(0.3)(0.2)(0.1)
+  //        = 0.0144 + 0.0016 + 0.00288 = 0.01888
+  const w = [0.6, 0.4];
+  t.near("two-asset variance (hand-worked)", P.portfolioVariance(w, cov), 0.01888, 1e-12);
+  t.near("two-asset volatility (hand-worked)", P.portfolioVol(w, cov), Math.sqrt(0.01888), 1e-12);
+  t.near("portfolio return is the weighted mean", P.portfolioReturn(w, [0.1, 0.05]), 0.08, 1e-12);
+
+  // ρ = +1 is the no-diversification case: vol collapses to the weighted average.
+  const covPerfect = P.covarianceMatrix(
+    [
+      [1, 1],
+      [1, 1],
+    ],
+    [0.2, 0.1]
+  );
+  t.near("ρ = +1: vol equals the weighted-average vol", P.portfolioVol(w, covPerfect), 0.16, 1e-12);
+  t.near("weightedAverageVol agrees", P.weightedAverageVol(w, [0.2, 0.1]), 0.16, 1e-12);
+
+  // ρ = −1 with w₁σ₁ = w₂σ₂ is the textbook perfect hedge: zero variance.
+  const covOpposite = P.covarianceMatrix(
+    [
+      [1, -1],
+      [-1, 1],
+    ],
+    [0.2, 0.1]
+  );
+  t.near("ρ = −1 at w = (1/3, 2/3): variance vanishes", P.portfolioVol([1 / 3, 2 / 3], covOpposite), 0, 1e-12);
+
+  // N independent assets, equally weighted: σ_p = σ/√N. This is the site's
+  // thesis in one line — idiosyncratic risk is free to shed.
+  const n = 25;
+  const idCov = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => (i === j ? 0.09 : 0))
+  );
+  t.near(
+    "25 independent assets: σ/√N",
+    P.portfolioVol(Array(n).fill(1 / n), idCov),
+    0.3 / Math.sqrt(25),
+    1e-12
+  );
+
+  // One market factor, 100 identical assets (σ = 0.2, c = 0.6):
+  //   σ²_p = (1/N)σ² + (1−1/N)c²σ² = 0.0004 + 0.99(0.0144) = 0.014656
+  // and the N → ∞ floor is cσ = 0.12: the part no amount of holdings removes.
+  const hundred = Array.from({ length: 100 }, (_, i) => ({
+    id: `x${i}`,
+    name: `X${i}`,
+    mu: 0.08,
+    sigma: 0.2,
+    marketCorr: 0.6,
+    color: "",
+  }));
+  const cov100 = P.covarianceMatrix(P.correlationMatrix(hundred, null), hundred.map((a) => a.sigma));
+  const vol100 = P.portfolioVol(Array(100).fill(0.01), cov100);
+  t.near("100-asset single-factor variance (hand-worked)", vol100 ** 2, 0.014656, 1e-9);
+  t.near("…and it sits just above the undiversifiable floor cσ = 0.12", vol100, 0.1210619, 1e-6);
+  t.ok("compensated risk survives diversification", vol100 > 0.6 * 0.2, `${vol100.toFixed(5)} > 0.12`);
+
+  t.near("Sharpe ratio: (μ − rf)/σ", P.sharpe(0.1, 0.2, 0.03), 0.35, 1e-12);
+  t.eq("Sharpe guards against zero volatility", P.sharpe(0.1, 0, 0.03), 0);
+
+  t.ok(
+    "normalizeWeights clips negatives and sums to 1",
+    JSON.stringify(P.normalizeWeights([2, -1, 2])) === JSON.stringify([0.5, 0, 0.5])
+  );
+  t.ok(
+    "normalizeWeights falls back to equal weights",
+    JSON.stringify(P.normalizeWeights([0, 0])) === JSON.stringify([0.5, 0.5])
+  );
+
+  // -------------------------------------------------------------------------
+  t.group("Cholesky factorization");
+
+  const A = [
+    [1, 0.3, -0.2],
+    [0.3, 1, 0.5],
+    [-0.2, 0.5, 1],
+  ];
+  const L = P.cholesky(A);
+  let worstCholesky = 0;
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      let s = 0;
+      for (let k = 0; k < 3; k++) s += L[i][k] * L[j][k];
+      worstCholesky = Math.max(worstCholesky, Math.abs(s - A[i][j]));
+    }
+  }
+  t.near("L·Lᵀ reproduces the correlation matrix", worstCholesky, 0, 1e-12);
+  t.ok("L is lower triangular", L[0][1] === 0 && L[0][2] === 0 && L[1][2] === 0);
+
+  // A singular (ρ = 1) matrix must not produce NaN — the UI can reach it.
+  const Lsing = P.cholesky([
+    [1, 1],
+    [1, 1],
+  ]);
+  t.finite("Cholesky of a singular matrix stays finite", Lsing);
+
+  // -------------------------------------------------------------------------
+  t.group("random number generation");
+
+  // mulberry32, rewritten from the published algorithm rather than imported.
+  const reference = (seed) => {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let x = Math.imul(a ^ (a >>> 15), 1 | a);
+      x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  const mine = reference(12345);
+  const theirs = P.mulberry32(12345);
+  const first10 = Array.from({ length: 10 }, () => [mine(), theirs()]);
+  t.every("mulberry32 matches the reference algorithm", first10, ([a, b]) => Object.is(a, b));
+
+  const u = Array.from({ length: 200000 }, P.mulberry32(7));
+  t.near("uniform draws have mean ½", mean(u), 0.5, 0.004);
+  t.near("uniform draws have variance 1/12", sd(u) ** 2, 1 / 12, 0.002);
+  t.every("uniform draws stay in [0,1)", u, (x) => x >= 0 && x < 1);
+  t.ok(
+    "the same seed replays the same sequence",
+    P.mulberry32(99)() === P.mulberry32(99)() && P.mulberry32(99)() !== P.mulberry32(100)()
+  );
+
+  const normal = P.makeNormal(P.mulberry32(42));
+  const z = Array.from({ length: 200000 }, normal);
+  const mz = mean(z);
+  const sz = sd(z);
+  t.near("normal draws have mean 0", mz, 0, 0.01);
+  t.near("normal draws have standard deviation 1", sz, 1, 0.01);
+  t.near("normal draws are symmetric (skew 0)", mean(z.map((x) => ((x - mz) / sz) ** 3)), 0, 0.03);
+  t.near("normal draws have kurtosis 3", mean(z.map((x) => ((x - mz) / sz) ** 4)), 3, 0.1);
+
+  // Correlated draws: z = L·ε must reproduce the target correlation.
+  const Lc = P.cholesky([
+    [1, 0.3],
+    [0.3, 1],
+  ]);
+  const nrm = P.makeNormal(P.mulberry32(2024));
+  const xs = [];
+  const ys = [];
+  for (let i = 0; i < 100000; i++) {
+    const e0 = nrm();
+    const e1 = nrm();
+    xs.push(Lc[0][0] * e0);
+    ys.push(Lc[1][0] * e0 + Lc[1][1] * e1);
+  }
+  t.near("correlated shocks reproduce ρ = 0.3", corr(xs, ys), 0.3, 0.01);
+  t.near("…and each marginal keeps unit variance", sd(ys), 1, 0.01);
+
+  // -------------------------------------------------------------------------
+  t.group("the random-portfolio cloud");
+
+  const mus = three.map((a) => a.mu);
+  const cov3 = P.covarianceMatrix(C3, three.map((a) => a.sigma));
+  const cloud = P.randomPortfolios(mus, cov3, 4000, 11);
+  t.every("every weight vector sums to 1", cloud, (p) => Math.abs(p.weights.reduce((s, x) => s + x, 0) - 1) < 1e-12);
+  t.every("weights are long-only", cloud, (p) => p.weights.every((x) => x >= 0));
+  t.near(
+    "uniform on the simplex: mean weight is 1/3",
+    mean(cloud.map((p) => p.weights[0])),
+    1 / 3,
+    0.01
+  );
+  t.every(
+    "each point's μ and σ match its own weights",
+    cloud.slice(0, 200),
+    (p) =>
+      Math.abs(p.mu - P.portfolioReturn(p.weights, mus)) < 1e-12 &&
+      Math.abs(p.vol - P.portfolioVol(p.weights, cov3)) < 1e-12
+  );
+
+  const mv = P.minVariance(cloud);
+  t.ok("minVariance really is the lowest-vol point", cloud.every((p) => p.vol >= mv.vol - 1e-15));
+  const ms = P.maxSharpe(cloud, 0.03);
+  const msSharpe = P.sharpe(ms.mu, ms.vol, 0.03);
+  t.ok(
+    "maxSharpe really is the highest-Sharpe point",
+    cloud.every((p) => P.sharpe(p.mu, p.vol, 0.03) <= msSharpe + 1e-15)
+  );
+
+  const frontier = P.efficientFrontier(cloud);
+  t.ok("the frontier is not empty", frontier.length > 2, `${frontier.length} points`);
+  t.every(
+    "the frontier rises to the right (σ and μ both increase)",
+    frontier.slice(1),
+    (p, i) => p.vol >= frontier[i].vol && p.mu > frontier[i].mu
+  );
+  t.near("the frontier starts at the minimum-variance point", frontier[0].vol, mv.vol, 1e-12);
+  t.every(
+    "every frontier point is a real portfolio from the cloud",
+    frontier,
+    (f) => cloud.some((p) => p.vol === f.vol && p.mu === f.mu)
+  );
+  t.every(
+    "no cloud point beats the frontier (nothing above and to the left)",
+    cloud,
+    (p) => {
+      // The best μ available at or below this point's σ must be ≥ its own μ.
+      let best = -Infinity;
+      for (const f of frontier) if (f.vol <= p.vol + 1e-15 && f.mu > best) best = f.mu;
+      return best >= p.mu - 1e-9;
+    }
+  );
+
+  // -------------------------------------------------------------------------
+  t.group("Monte Carlo price paths");
+
+  // The site's convention, pinned: μ is the continuously-compounded expected
+  // return, so E[S_T] = S₀·e^{μT}; the log drift carries the −σ²/2 Itô term.
+  const noVol = P.simulateAssetPaths([0.07], [0], [[1]], 10, 12, 1, 100);
+  t.eq("zero volatility gives one path of 121 monthly points", noVol.assetPaths[0].length, 121);
+  t.rel(
+    "zero volatility: terminal value is exactly 100·e^{0.07×10}",
+    noVol.assetPaths[0][120],
+    100 * Math.exp(0.7),
+    1e-12
+  );
+
+  const many = P.simulateAssetPaths([0.08], [0.2], [[1]], 1, 252, 5, 100);
+  t.eq("steps = years × stepsPerYear", many.steps, 252);
+  t.finite("price paths contain no NaN", many.assetPaths);
+  t.every("prices stay positive (geometric, never crosses zero)", many.assetPaths[0], (v) => v > 0);
+
+  // Terminal distribution of GBM after 1 year, σ = 0.3, μ = 0.08:
+  //   E[S_T] = 100·e^{0.08} = 108.33 and median = 100·e^{0.08−0.045} = 103.56
+  const terminals = [];
+  for (let r = 0; r < 4000; r++) {
+    const s = P.simulateAssetPaths([0.08], [0.3], [[1]], 1, 52, 1000 + r, 100);
+    terminals.push(s.assetPaths[0][52]);
+  }
+  terminals.sort((a, b) => a - b);
+  const median = terminals[Math.floor(terminals.length / 2)];
+  t.rel("GBM mean terminal ≈ 100·e^{μT}", mean(terminals), 100 * Math.exp(0.08), 0.02);
+  t.rel("GBM median terminal ≈ 100·e^{(μ−σ²/2)T}", median, 100 * Math.exp(0.08 - 0.045), 0.02);
+  t.ok(
+    "volatility drag: the median path lags the mean",
+    median < mean(terminals),
+    `median ${median.toFixed(2)} < mean ${mean(terminals).toFixed(2)}`
+  );
+
+  // Rebalanced portfolio path, hand-worked:
+  //   t=1: 0.5(+10%) + 0.5(−10%) = 0      → 100
+  //   t=2: 0.5(99/110−1) + 0.5(108/90−1) = 0.05 → 105
+  const hand = P.rebalancedPortfolioPath(
+    [
+      [100, 110, 99],
+      [100, 90, 108],
+    ],
+    [0.5, 0.5],
+    100
+  );
+  t.near("rebalanced path, step 1 (hand-worked)", hand[1], 100, 1e-12);
+  t.near("rebalanced path, step 2 (hand-worked)", hand[2], 105, 1e-12);
+
+  const single = P.simulateAssetPaths([0.05], [0.15], [[1]], 3, 12, 77, 100);
+  const asPortfolio = P.rebalancedPortfolioPath(single.assetPaths, [1], 100);
+  t.every(
+    "a one-asset portfolio is that asset",
+    asPortfolio,
+    (v, i) => Math.abs(v - single.assetPaths[0][i]) < 1e-9
+  );
+
+  const fan = P.simulatePortfolioFan([0.07, 0.03], [0.18, 0.06], P.cholesky([[1, 0.2], [0.2, 1]]), [0.6, 0.4], 10, 12, 5, 3);
+  t.eq("the fan has one path per run", fan.length, 5);
+  t.ok("fan paths differ from one another", new Set(fan.map((p) => p[p.length - 1])).size === 5);
+
+  const stats = P.simulateOutcomeStats(
+    [0.07, 0.03],
+    [0.18, 0.06],
+    P.cholesky([[1, 0.2], [0.2, 1]]),
+    [0.6, 0.4],
+    10,
+    12,
+    600,
+    5
+  );
+  t.eq("one terminal value per run", stats.terminals.length, 600);
+  t.range("probability of loss is a probability", stats.probLoss, 0, 1);
+  t.every("drawdowns are fractions in [0,1)", stats.drawdowns, (d) => d >= 0 && d < 1);
+  t.eq(
+    "probLoss counts exactly the runs that ended below the start",
+    stats.probLoss,
+    stats.terminals.filter((x) => x < 100).length / 600
+  );
+
+  const calm = P.simulateOutcomeStats([0.07], [0.05], [[1]], [1], 10, 12, 400, 9);
+  const wild = P.simulateOutcomeStats([0.07], [0.35], [[1]], [1], 10, 12, 400, 9);
+  t.ok(
+    "more volatility means more losing runs",
+    wild.probLoss > calm.probLoss,
+    `${(wild.probLoss * 100).toFixed(1)}% vs ${(calm.probLoss * 100).toFixed(1)}%`
+  );
+  t.ok(
+    "more volatility means deeper drawdowns",
+    mean(wild.drawdowns) > mean(calm.drawdowns),
+    `${mean(wild.drawdowns).toFixed(3)} vs ${mean(calm.drawdowns).toFixed(3)}`
+  );
+
+  // -------------------------------------------------------------------------
+  t.group("mean-reverting series (the waveform lab)");
+
+  const ou = P.simulateOU([0.3, 0.2], P.cholesky([[1, 0.6], [0.6, 1]]), 40000, 13, 0.07);
+  t.near("OU series 1 keeps its stationary σ", sd(ou[0]), 0.3, 0.02);
+  t.near("OU series 2 keeps its stationary σ", sd(ou[1]), 0.2, 0.015);
+  t.near("OU series are centered on zero", mean(ou[0]), 0, 0.02);
+  t.near(
+    "OU lag-1 autocorrelation is 1 − θ",
+    corr(ou[0].slice(0, -1), ou[0].slice(1)),
+    1 - 0.07,
+    0.02
+  );
+  t.near("OU cross-correlation matches the matrix", corr(ou[0], ou[1]), 0.6, 0.02);
+
+  // -------------------------------------------------------------------------
+  t.group("percentiles");
+
+  t.near("median of [1,2,3,4] is 2.5", P.percentile([1, 2, 3, 4], 0.5), 2.5, 1e-12);
+  t.near("p25 of [1,2,3,4] interpolates to 1.75", P.percentile([1, 2, 3, 4], 0.25), 1.75, 1e-12);
+  t.near("p0 is the minimum", P.percentile([5, 1, 3], 0), 1, 1e-12);
+  t.near("p100 is the maximum", P.percentile([5, 1, 3], 1), 5, 1e-12);
+  t.near("percentile does not care about input order", P.percentile([4, 1, 3, 2], 0.5), 2.5, 1e-12);
+  t.near("p outside [0,1] is clamped", P.percentile([1, 2, 3, 4], 2), 4, 1e-12);
+  t.eq("percentile of an empty array returns 0", P.percentile([], 0.5), 0);
+  const before = [4, 1, 3, 2];
+  P.percentile(before, 0.5);
+  t.ok("percentile does not sort its caller's array", JSON.stringify(before) === "[4,1,3,2]");
+});

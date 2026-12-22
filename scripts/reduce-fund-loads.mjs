@@ -22,7 +22,7 @@
  *
  * Per calendar year, across US equity share classes: the share charging each
  * fee and the typical size when charged. Both are dying out; the chart shows
- * the rise-and-fall. Aggregates only ship (CRSP licence firewall).
+ * the rise-and-fall. Aggregates only ship (CRSP license firewall).
  *
  * Run:  npm run data:fund-loads
  */

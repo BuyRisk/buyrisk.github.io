@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
  * The stock universe as ~3,000 individual dots on a canvas — one dot per
  * simulated stock (each an inverse-CDF draw from the real CRSP lifetime-return
  * distribution), stacked into a dot-mountain on a log axis. Red dots lost
- * money, grey trailed T-bills, green beat them, and the gold, glowing sliver at
+ * money, gray trailed T-bills, green beat them, and the gold, glowing sliver at
  * the far right are the ≥200× "superstocks" that carry the whole market.
  * Ringed dots are the reader's current hand-picked portfolio (the lottery).
  *

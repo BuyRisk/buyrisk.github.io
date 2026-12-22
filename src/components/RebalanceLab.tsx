@@ -168,7 +168,7 @@ export default function RebalanceLab() {
         <p className="wl-note" style={{ marginTop: "0.5rem" }}>
           <strong>Method:</strong> {PATHS.toLocaleString()} Monte-Carlo histories, each a circular block bootstrap
           (5-year blocks) of real US stock and 10-yr Treasury returns, {historicalReturns.span[0]}–{historicalReturns.span[1]}.
-          Figures are medians across paths. No trading costs or taxes modelled. Educational only, not advice.
+          Figures are medians across paths. No trading costs or taxes modeled. Educational only, not advice.
         </p>
       </div>
 

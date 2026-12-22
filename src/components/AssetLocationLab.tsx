@@ -32,7 +32,7 @@ const STRATS: { key: Strat; label: string; short: string; color: string }[] = [
 /** Taxable stock: qualified dividend taxed yearly at cap-gains rate, price
  *  appreciation deferred and taxed at sale. A broad index barely distributes
  *  gains, so we ignore turnover. */
-function taxableStock(amt: number, r: number, divY: number, cg: number, n: number) {
+export function taxableStock(amt: number, r: number, divY: number, cg: number, n: number) {
   let V = amt, B = amt;
   for (let y = 0; y < n; y++) {
     const div = V * divY;
@@ -43,7 +43,7 @@ function taxableStock(amt: number, r: number, divY: number, cg: number, n: numbe
   return V - Math.max(0, V - B) * cg; // pay LTCG on the remaining gain at sale
 }
 /** Taxable bond: interest taxed yearly at the ordinary rate; no price gain. */
-const taxableBond = (amt: number, r: number, ord: number, n: number) => amt * (1 + r * (1 - ord)) ** n;
+export const taxableBond = (amt: number, r: number, ord: number, n: number) => amt * (1 + r * (1 - ord)) ** n;
 type ShelterType = "traditional" | "roth";
 
 export default function AssetLocationLab() {

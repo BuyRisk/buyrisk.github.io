@@ -24,7 +24,7 @@
  * the question is whether active winners repeat. "Share classes" not "funds"
  * (crsp_fundno is a share-class id), stated in the copy.
  *
- * Only universe-level aggregates ship — no per-fund rows (CRSP licence
+ * Only universe-level aggregates ship — no per-fund rows (CRSP license
  * firewall).
  *
  * Run:  npm run data:fund-survivorship

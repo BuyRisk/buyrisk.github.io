@@ -13,10 +13,10 @@ export interface ModuleTab {
 }
 
 /**
- * The top-level switcher for a consolidated tool module. Renders a labelled
+ * The top-level switcher for a consolidated tool module. Renders a labeled
  * segmented control and mounts only the active sub-tool (inactive tools don't
  * run animations or hold state in the background). One shared primitive keeps
- * every module's tab behaviour and markup identical.
+ * every module's tab behavior and markup identical.
  *
  * Deep links: `#tab-id` selects that tab on load, and switching tabs updates
  * the hash — this is what lets a retired standalone page redirect into its

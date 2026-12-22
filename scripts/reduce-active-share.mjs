@@ -52,7 +52,7 @@ for (let i = 1; i < lines.length; i++) {
   // before it, so a plain split is safe for these indices.
   const f = row.split(",");
   const isIndex = f[I.indexfund] === "1";
-  if (isIndex) continue; // closet-indexing is about ACTIVE funds' behaviour
+  if (isIndex) continue; // closet-indexing is about ACTIVE funds' behavior
   const as = Number(f[I.as]);
   const tna = Number(f[I.tna]);
   if (!Number.isFinite(as) || !Number.isFinite(tna) || tna <= 0 || as < 0) continue;

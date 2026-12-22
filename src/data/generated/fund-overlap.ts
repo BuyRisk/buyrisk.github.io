@@ -4,7 +4,7 @@
 // Pairwise portfolio overlap among the 12 largest active US equity mutual
 // funds, plus each fund's overlap with the S&P 500, from Thomson s12 holdings.
 // Funds are ANONYMIZED (Fund A–L, ordered by assets) pending the WRDS
-// licence-scope answer: the lesson is the overlap distribution, not who.
+// license-scope answer: the lesson is the overlap distribution, not who.
 // Fractions (0.42 = 42%). Summary statistics only — no positions ship.
 
 export interface OverlapFund {

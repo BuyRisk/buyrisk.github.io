@@ -8,7 +8,7 @@ import LiveRatesLab from "../../components/LiveRatesLab.tsx";
 import { bondYields } from "../../data/generated/bond-yields";
 import "../../styles/info.css";
 
-// Normalise the static snapshot to the same maturity labels the live CSV uses,
+// Normalize the static snapshot to the same maturity labels the live CSV uses,
 // so it drops in cleanly as the fallback when the live fetch can't run.
 const LABEL_BY_YEARS: Record<string, string> = {
   "0.25": "3 Mo", "0.5": "6 Mo", "1": "1 Yr", "2": "2 Yr", "3": "3 Yr",

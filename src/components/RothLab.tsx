@@ -33,13 +33,36 @@ const FUNDS: Record<FundType, { label: string; turnover: number; divYield: numbe
 };
 
 /**
+ * The employer-match tab: what your own contribution buys, what the employer
+ * adds, what a lower contribution rate leaves on the table, and what the match
+ * alone compounds to over the horizon on the other tab.
+ *
+ * The match is an annual contribution, so its future value is the ordinary
+ * annuity factor ((1+r)ⁿ − 1)/r — which is n when the rate is zero, a case the
+ * return slider can reach.
+ */
+export function employerMatch(
+  salary: number, contribPct: number, matchRate: number, matchLimit: number,
+  retPct: number, years: number,
+) {
+  const yourContrib = (salary * contribPct) / 100;
+  const matchedPct = Math.min(contribPct, matchLimit);
+  const employerAdds = (salary * matchedPct) / 100 * (matchRate / 100);
+  const instantReturn = yourContrib > 0 ? employerAdds / yourContrib : 0;
+  const leavingBehind = contribPct < matchLimit ? (salary * (matchLimit - contribPct)) / 100 * (matchRate / 100) : 0;
+  const r = retPct / 100;
+  const annuityFactor = Math.abs(r) < 1e-12 ? years : (Math.pow(1 + r, years) - 1) / r;
+  return { yourContrib, employerAdds, instantReturn, leavingBehind, matchFV: employerAdds * annuityFactor };
+}
+
+/**
  * After-tax ending value of a lump held in a TAXABLE (non-qualified) account.
  * Each year dividends are taxed, and turnover forces the fund to realize and
  * distribute a share of its gains (taxable now) instead of deferring them; the
  * rest compounds untaxed until sale, when the remaining gain is taxed at LTCG.
  * Basis is tracked so nothing is double-taxed. A transparent approximation.
  */
-function taxableEnding(
+export function taxableEnding(
   afterTax: number, r: number, n: number,
   fund: { turnover: number; divYield: number; stFrac: number },
   cgTax: number, ordRate: number,
@@ -97,17 +120,10 @@ export default function RothLab() {
     return { traditional, roth, diff: Math.abs(diff), winner, grossTraditional: contrib * g, taxable, taxDrag, dragPct };
   }, [contrib, taxNow, taxLater, years, ret, taxableFund, cgRate]);
 
-  const match = useMemo(() => {
-    const yourContrib = (salary * contribPct) / 100;
-    const matchedPct = Math.min(contribPct, matchLimit);
-    const employerAdds = (salary * matchedPct) / 100 * (matchRate / 100);
-    const instantReturn = yourContrib > 0 ? employerAdds / yourContrib : 0;
-    const leavingBehind = contribPct < matchLimit ? (salary * (matchLimit - contribPct)) / 100 * (matchRate / 100) : 0;
-    // What the match alone grows to over the years used in the account tab.
-    const g = Math.pow(1 + ret / 100, years);
-    const matchFV = employerAdds * ((g - 1) / (ret / 100 || 1));
-    return { yourContrib, employerAdds, instantReturn, leavingBehind, matchFV };
-  }, [salary, contribPct, matchRate, matchLimit, ret, years]);
+  const match = useMemo(
+    () => employerMatch(salary, contribPct, matchRate, matchLimit, ret, years),
+    [salary, contribPct, matchRate, matchLimit, ret, years]
+  );
 
   return (
     <div className="wl">

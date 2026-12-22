@@ -25,7 +25,7 @@ const DEFAULTS = { amount: 60_000, spread: 12, horizon: 10 };
 const dollars = (n: number) => formatMoney(n);
 const pct = (n: number, dp = 1) => `${n >= 0 ? "" : "−"}${Math.abs(n).toFixed(dp)}%`;
 
-function quantile(sorted: number[], q: number): number {
+export function quantile(sorted: number[], q: number): number {
   const pos = (sorted.length - 1) * q;
   const lo = Math.floor(pos);
   const hi = Math.ceil(pos);

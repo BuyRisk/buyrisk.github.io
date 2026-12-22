@@ -27,7 +27,7 @@ import ResetButton from "./ResetButton";
 import { NOMINAL_TIP } from "../lib/returnBasis";
 
 /**
- * The Portfolio Lab — the playground's centrepiece. Mix up to five asset
+ * The Portfolio Lab — the playground's centerpiece. Mix up to five asset
  * classes, set weights, and see (a) an animated simulated wealth path with an
  * optional fan of alternate futures, (b) the risk-return cloud with the
  * efficient frontier, and (c) the distribution of ending wealth over many runs.

@@ -21,7 +21,7 @@
  *     joined on 8-char CUSIP.
  *
  * Only fund names + summary statistics ship (overlap percentages, holding
- * counts, assets) — no positions leave the machine (Thomson/CRSP licences).
+ * counts, assets) — no positions leave the machine (Thomson/CRSP licenses).
  *
  * Run:  npm run data:fund-overlap
  */
@@ -209,7 +209,7 @@ async function main() {
   };
 
   const funds = picked.map((f, i) => ({
-    // ANONYMIZED pending the WRDS licence-scope answer: publish "Fund A"…"Fund L"
+    // ANONYMIZED pending the WRDS license-scope answer: publish "Fund A"…"Fund L"
     // (ordered by assets), never the real names. The real name is logged to the
     // console for local verification only.
     name: `Fund ${String.fromCharCode(65 + i)}`,

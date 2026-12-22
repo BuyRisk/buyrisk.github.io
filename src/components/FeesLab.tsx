@@ -28,7 +28,7 @@ const dollars = (n: number) => formatMoney(n);
 const pct = (n: number, dp = 2) => `${n.toFixed(dp)}%`;
 
 /** Future value of a starting balance plus monthly contributions at an annual net return. */
-function project(amount: number, monthly: number, years: number, annualNet: number): { year: number; value: number }[] {
+export function project(amount: number, monthly: number, years: number, annualNet: number): { year: number; value: number }[] {
   const m = annualNet / 100 / 12;
   const out: { year: number; value: number }[] = [{ year: 0, value: amount }];
   let bal = amount;

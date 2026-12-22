@@ -39,7 +39,7 @@ interface Plan {
 const CAP = 1200; // 100-year simulation ceiling
 
 /** Amortize a balance at a monthly payment given by paymentFn(balance, interest). */
-function amortize(balance: number, aprPct: number, paymentFn: (bal: number, interest: number) => number): Plan {
+export function amortize(balance: number, aprPct: number, paymentFn: (bal: number, interest: number) => number): Plan {
   const mr = aprPct / 100 / 12;
   let bal = balance;
   let totalInterest = 0;
@@ -62,7 +62,7 @@ function amortize(balance: number, aprPct: number, paymentFn: (bal: number, inte
 }
 
 // Typical credit-card minimum: interest plus 1% of principal, with a $25 floor.
-const minPaymentFn = (bal: number, interest: number) => Math.max(interest + 0.01 * bal, 25);
+export const minPaymentFn = (bal: number, interest: number) => Math.max(interest + 0.01 * bal, 25);
 
 // Labels are built at render time, not here, so they follow the header's
 // currency picker instead of freezing at import.

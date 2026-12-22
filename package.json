@@ -36,7 +36,8 @@
     "data:bond-yields": "node scripts/reduce-fred-yields.mjs",
     "data:global-equity": "node scripts/reduce-global-equity.mjs",
     "data:active-share": "node scripts/reduce-active-share.mjs",
-    "data:sp500-concentration": "node scripts/reduce-sp500-concentration.mjs"
+    "data:sp500-concentration": "node scripts/reduce-sp500-concentration.mjs",
+    "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",
@@ -49,6 +50,7 @@
   "devDependencies": {
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "esbuild": "^0.27.7",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }

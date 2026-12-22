@@ -63,29 +63,66 @@ need it; building the site does not, because generated outputs are committed.
 
 ## Verification
 
-Where an authoritative reference exists, the engines are tested against it.
+The site's claim is not "trust us", it's "check us" — so the math is checked,
+and the check blocks the deploy. A wrong number builds and renders perfectly;
+nothing else on the site would catch it.
 
 ```bash
-node scripts/verify-ssa-pia.mjs      # vs SSA's published benefit examples
-node scripts/verify-tax-engine.mjs   # hand-computed cases + continuity fuzz
+npm run verify                  # 777 checks, 11 suites, ~7s
+npm run verify -- --list        # the suite names
+npm run verify -- portfolio tax # just those suites
+npm run verify -- --verbose     # print every check, not only failures
+npm run verify -- --json r.json # machine-readable report
 ```
 
-- **Social Security** — `src/lib/ssaPia.ts` reproduces the SSA's own published
-  Case A and Case B worked examples exactly (AIME, bend points, PIA, and the
-  final benefit, to the dime).
-- **Federal tax** — `src/lib/usTax.ts` is checked against hand-computed cases
-  covering every mechanism it models, plus a seeded continuity fuzz proving no
-  discontinuity escapes the cliff detector. It was additionally cross-examined
-  against an independent spreadsheet implementation of the same law, which is
-  how a bug in the senior-deduction phase-out was found and fixed.
-- Simpler illustrative tools are ordinary arithmetic, readable in place.
+CI runs it before `npm run build`, so a failing check stops the deploy.
+
+The rule every check follows: **it must know the answer independently of the
+code it is checking.** A closed form, a case worked by hand, a figure published
+by the source, an invariant that has to hold whatever the implementation does,
+or a second implementation of the same model that must agree with the first.
+A check that recomputes the engine's own steps proves nothing.
+
+| Suite | What it pins down |
+|---|---|
+| `portfolio` | Covariance and correlation machinery, Cholesky vs `L·Lᵀ`, the PRNG against an independent rewrite, normal moments to the fourth, GBM mean/median/volatility drag, OU stationarity and autocorrelation, frontier hull, hand-worked rebalancing paths |
+| `bootstrap` | Real-return conversion `(1+n)/(1+i)−1`, block contiguity, circular wrap, seed determinism, bootstrap mean vs the history it samples |
+| `returns` | Shiller monthly series and calendar, the nominal/real tooltips against Damodaran's geometric means, with the gap equal to geometric inflation |
+| `risk` | The diversification shortcut against the full covariance sum at n = 2…20, convexity, OLS β/α/R² hand-computed, R² = β²σ²/(β²σ² + idio²) |
+| `money` | Annuity closed forms, two-stage DCF collapsing to Gordon and to a perpetuity, implied growth round-tripping, depletion boundaries |
+| `debt` | Amortization against the closed-form payoff month, payment-below-interest, avalanche beating snowball across 120 randomized debt sets (and the tie case), two debt tools agreeing to the cent |
+| `after-tax` | Two independent taxable-account models agreeing to 1e-9, the pure-deferral identity, turnover drag ordering, employer match |
+| `social-security` | SSA's published Case A and Case B to the dime, the FRA table, the statutory claim-age factors, AIME indexing |
+| `tax` | Hand-computed cases for every mechanism `src/lib/usTax.ts` models, the SSA provisional-income worksheet, IRMAA, credit ordering, and a seeded continuity fuzz (2,400 probes) proving no discontinuity escapes the cliff detector |
+| `data` | Every committed dataset: finiteness, a reducer and npm script that really exist, no observation dated in the future, correlation matrices symmetric and positive semi-definite, survival curves monotone, shares that sum, `nominal = real + breakeven` |
+| `copy` | Figures typed into prose, pinned to the data behind them — the fee series, the home-price CAGR and drawdown, the statutory benefit factors, the compounding table, the arcade's history, and the hero chart's axes still reaching the assets they plot |
+
+The two older entry points still work; each now runs its suite:
+
+```bash
+node scripts/verify-ssa-pia.mjs      # → npm run verify -- social-security
+node scripts/verify-tax-engine.mjs   # → npm run verify -- tax
+```
+
+Two findings worth naming, both caught by writing the checks:
+
+- **The Roth lab reported a $0 employer match** at the return slider's own
+  minimum: the future-value factor was `(growth − 1) / rate`, which is `0/0`
+  at 0%. Now an annuity factor with the `r → 0` limit handled.
+- **The 10-year yield decomposition did not add up on screen.** `GS10` is a
+  monthly average while `DFII10` and `T10YIE` are daily, so taking the latest
+  of each mixed three dates: the page printed 4.47% ≈ 2.44% + 2.20%. The
+  reducer now takes all three legs from the same month and throws if they miss
+  by more than 2bp.
+
+When you add math, add its check.
 
 ## Licensing
 
 Public so it can be audited; not licensed for commercial reuse. Three layers,
 each with its own file:
 
-| What | Licence |
+| What | License |
 |---|---|
 | **Source code** — components, libs, reducers, build tooling | [PolyForm Noncommercial 1.0.0](LICENSE) |
 | **Written content** — prose, curriculum, tool copy, blog posts | [CC BY-NC-SA 4.0](CONTENT-LICENSE.md) |
@@ -93,11 +130,11 @@ each with its own file:
 
 In practice: read it, run it, fork it, teach from it, check our arithmetic —
 all fine, and the reason the repo is public at all. Educational institutions
-are explicitly covered by both licences. Selling it, running it with ads, or
+are explicitly covered by both licenses. Selling it, running it with ads, or
 putting it behind a paywall is not.
 
 The generated datasets are the one hard stop. They are aggregates derived from
-data held under licence (CRSP, Thomson/Refinitiv, Petajisto), which permits
+data held under license (CRSP, Thomson/Refinitiv, Petajisto), which permits
 publishing derived summaries but not sublicensing them onward — so that right
 is not ours to grant. Read them and reproduce them from your own licensed
 pull; don't redistribute them. A fork should delete that directory and

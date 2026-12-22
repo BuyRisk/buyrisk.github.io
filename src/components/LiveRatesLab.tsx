@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
  * the daily US Treasury par yield curve straight from Treasury's public CSV feed
  * in the reader's browser (no API key, CORS-enabled). If the fetch fails for any
  * reason (offline, feed down, a browser blocking it), it falls back to the
- * static monthly snapshot baked into the repo, clearly labelled — the page is
+ * static monthly snapshot baked into the repo, clearly labeled — the page is
  * never wrong, only sometimes a little stale.
  *
  * Treasury publishes the "Constant Maturity Treasury" (CMT) par yields near

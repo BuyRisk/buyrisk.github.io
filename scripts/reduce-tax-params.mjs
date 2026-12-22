@@ -80,7 +80,7 @@ const floorsFrom = (startRow, col) => {
 const singleRow = findRow("Single", ratesRow);
 const mfjRow = findRow("MFJ", singleRow);
 
-// LTCG thresholds: "Capital Gain" block → rows labelled S/MFJ/HOH twice
+// LTCG thresholds: "Capital Gain" block → rows labeled S/MFJ/HOH twice
 // (15% start, then 20% start).
 const cgRow = findRow("Capital Gain");
 const cgS15 = findRow("S", cgRow);

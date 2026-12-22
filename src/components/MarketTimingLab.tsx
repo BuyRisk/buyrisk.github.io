@@ -73,7 +73,7 @@ function datePeaksTroughs(P: number[]) {
   return { peaks, troughs };
 }
 
-function simulateTiming(years: number) {
+export function simulateTiming(years: number) {
   const m = years * 12;
   const r = RM.slice(L - m + 1, L + 1);
   // Real market index P and real cash index Q over the window (length m+1).

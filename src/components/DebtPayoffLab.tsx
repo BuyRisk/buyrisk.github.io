@@ -34,7 +34,7 @@ interface SimResult {
 
 const MAX_MONTHS = 720; // 60 years
 
-function simulate(debts: Debt[], extra: number, strategy: Strategy): SimResult {
+export function simulate(debts: Debt[], extra: number, strategy: Strategy): SimResult {
   const bal: Record<number, number> = {};
   for (const d of debts) bal[d.id] = Math.max(0, d.balance);
   const totalMin = debts.reduce((s, d) => s + Math.max(0, d.minPayment), 0);

@@ -9,7 +9,7 @@ import ResetButton from "./ResetButton";
  * portfolio then swings as violently as its parts. These spikes are not inherently
  * good or bad: the assets lurch together up (a rally) or down (a sell-off) alike.
  * Either way the cancellation vanishes, so the episodes are shaded a single
- * neutral highlight — no colour verdict on the outcome. The lesson: the single ρ
+ * neutral highlight — no color verdict on the outcome. The lesson: the single ρ
  * in the variance formula is an average that oversells diversification, because
  * the free lunch is smallest exactly in those correlated episodes.
  *
@@ -152,7 +152,7 @@ export default function CorrelationSpikeLab() {
       const theta = (x: number) => (x / plotW) * THETA_SPAN + phase0;
 
       // 1) episode bands: a single neutral highlight wherever correlation spikes —
-      //    no colour verdict on whether the joint move is good or bad.
+      //    no color verdict on whether the joint move is good or bad.
       const step = 2;
       for (let x = 0; x <= plotW; x += step) {
         const { r } = regimeAt(theta(x));
@@ -214,7 +214,7 @@ export default function CorrelationSpikeLab() {
       drawAsset(assetValueB, color("--pl-c2"));
       ctx!.globalAlpha = 1;
 
-      // 3) portfolio wave (bottom) — one colour throughout; the shaded band, not
+      // 3) portfolio wave (bottom) — one color throughout; the shaded band, not
       //    the line's hue, marks the correlated episode.
       ctx!.strokeStyle = accent;
       ctx!.lineWidth = 3;

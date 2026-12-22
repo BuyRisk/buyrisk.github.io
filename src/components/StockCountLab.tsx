@@ -35,11 +35,11 @@ const SCROLL_SPEED = 26;
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 const pct = (x: number, dp = 1) => `${(x * 100).toFixed(dp)}%`;
 
-const portVol = (sigma: number, rho: number, n: number) =>
+export const portVol = (sigma: number, rho: number, n: number) =>
   sigma * Math.sqrt(rho + (1 - rho) / Math.max(1, n));
 
 // Single-factor equicorrelated mean-reverting series (cheap for large N).
-function simulateStocks(
+export function simulateStocks(
   n: number,
   sigma: number,
   rho: number,

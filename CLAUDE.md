@@ -50,11 +50,43 @@ public/            Static assets served as-is (favicon, etc.).
 
 ```bash
 npm run dev      # start dev server (http://localhost:4321)
+npm run verify   # 777 math checks, 11 suites, ~7s — CI runs this before the build
 npm run build    # astro check (typecheck) + production build to dist/
 npm run preview  # serve the production build locally
 ```
 
 `npm run build` runs `astro check` first, so a type error fails the build.
+
+## Verification — add a check when you add math
+
+`scripts/verify.mjs` runs every suite under `scripts/verify/suites/`. CI runs it
+*before* `npm run build`, so a wrong number stops the deploy. This matters more
+here than types do: a sign error, a stale constant or a prose figure that no
+longer matches its dataset builds perfectly, renders perfectly, and is wrong.
+
+**The rule: a check must know its answer independently of the code it checks.**
+A closed form, a case worked out by hand, a figure the source published, an
+invariant that holds whatever the implementation does, or a second
+implementation of the same model that has to agree with the first. A check that
+re-runs the engine's own steps and compares proves only that the engine is
+deterministic.
+
+- `scripts/verify/harness.mjs` — the assertions (`near`, `rel`, `every`,
+  `finite`, …). No dependencies. `t.every`'s predicate gets `(value, index)`
+  only, never the array.
+- `scripts/verify/load.mjs` — bundles `src/lib/*.ts` and `src/data/generated/*.ts`
+  through esbuild so Node can import them. `lib("portfolio")`, `data("fees")`.
+- Component math is verified **in place**: export the pure function from the
+  `.tsx` and check it. Do not extract math into a new lib just to test it —
+  that risks changing behavior for no gain. (The one exception was
+  `RothLab.employerMatch`, extracted because the extraction carried a bug fix.)
+- **Prose numbers are the most common failure class.** Any figure typed into a
+  sentence that a dataset also knows belongs in `suites/copy.mjs`. The pin fails
+  when the data moves and the sentence does not — and equally when the sentence
+  is reworded, which is the point.
+- When a check fails, suspect the check first: of the failures written during
+  the suite's first build, all but two were wrong expectations, not site bugs.
+  Prove the site is wrong before changing the site.
 
 ## Conventions
 

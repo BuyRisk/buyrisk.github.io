@@ -30,7 +30,7 @@ const M = 3000; // stocks in the simulated universe
 const K = 2000; // portfolios per Monte Carlo
 const PORT_SEED = 909090;
 
-// The extreme right tail (stocks above the histogram's 200× top bin) is modelled
+// The extreme right tail (stocks above the histogram's 200× top bin) is modeled
 // as a bounded Pareto capped at TAIL_MAX, a representative best-case lifetime
 // multiple for a stock compounded across the ~century-long sample. The cap keeps
 // one lucky draw from making the displayed "market average" vary between
