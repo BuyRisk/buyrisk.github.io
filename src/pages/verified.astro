@@ -1,0 +1,443 @@
+---
+/**
+ * "How we know it's right" — the public face of `npm run verify`.
+ *
+ * Built from two halves that cannot drift apart:
+ *
+ *   .verify-report.json   written by the suite itself during `npm run build`,
+ *                         which chains `verify:report` before `astro build`.
+ *                         It says what ran and what passed.
+ *   src/data/verification.ts   hand-written: what each suite knows that the
+ *                         code does not. No program can generate this part.
+ *
+ * Both are required at build time. A suite in the report with no note, or a
+ * note naming a suite that did not run, fails the build — otherwise this page
+ * could advertise a check nobody wrote, which would be worse than having no
+ * page at all. The report is gitignored on purpose: a committed one could
+ * outlive the suite that produced it.
+ */
+import { readFileSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { METHOD, SUITE_NOTES, CROSS_CHECKS, FINDINGS } from "../data/verification";
+import "../styles/info.css";
+
+interface ReportCheck {
+  ok: boolean;
+  name: string;
+  detail: string;
+}
+interface ReportSection {
+  label: string;
+  checks: ReportCheck[];
+}
+interface ReportSuite {
+  name: string;
+  checks: number;
+  failed: number;
+  ms: number;
+  sections: ReportSection[];
+  failures: { name: string; detail: string }[];
+}
+interface Report {
+  generated: string;
+  total: number;
+  failed: number;
+  ms: number;
+  suites: ReportSuite[];
+}
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const reportPath = join(root, ".verify-report.json");
+
+if (!existsSync(reportPath)) {
+  throw new Error(
+    "/verified needs .verify-report.json, which `npm run verify:report` writes. " +
+      "`npm run build` runs it first; run that, or `npm run verify:report` by hand before `astro build`."
+  );
+}
+const report: Report = JSON.parse(readFileSync(reportPath, "utf8"));
+
+// Neither list may contain a name the other does not.
+const ran = new Set(report.suites.map((s) => s.name));
+const described = new Set(SUITE_NOTES.map((n) => n.id));
+const undescribed = [...ran].filter((n) => !described.has(n));
+const missing = [...described].filter((n) => !ran.has(n));
+if (undescribed.length || missing.length) {
+  throw new Error(
+    `/verified is out of step with the suite. ` +
+      (undescribed.length ? `Ran but not described in src/data/verification.ts: ${undescribed.join(", ")}. ` : "") +
+      (missing.length ? `Described but did not run: ${missing.join(", ")}.` : "")
+  );
+}
+
+const suiteFor = (id: string) => report.suites.find((s) => s.name === id)!;
+const ordered = SUITE_NOTES.map((note) => ({ note, run: suiteFor(note.id) }));
+
+const generated = new Date(report.generated);
+const generatedText = generated.toLocaleDateString("en-US", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+});
+const allPassed = report.failed === 0;
+const seconds = (report.ms / 1000).toFixed(1);
+
+const REPO = "https://github.com/BuyRisk/buyrisk.github.io/blob/main/";
+---
+
+<BaseLayout
+  title="How We Know It's Right"
+  description="Every engine on Buy Risk is checked against an answer worked out somewhere other than the engine — closed forms, hand-computed cases, published figures from the source, and a second implementation that has to agree. The checks run on every build and block the deploy."
+>
+  <section class="container ref-intro">
+    <p class="eyebrow">Verification</p>
+    <h1>How we know it's right</h1>
+    <p class="ref-lede">
+      A wrong number on a site like this builds perfectly, renders perfectly, and
+      looks exactly like a right one. Nothing about the page would tell you. So
+      every engine here is checked against an answer worked out somewhere other
+      than the engine, and <strong>the checks run on every deploy</strong> — if one
+      fails, the site does not ship.
+    </p>
+    <p class="ref-asof">
+      <strong>{report.total}</strong> checks in <strong>{seconds}s</strong>, last run
+      <strong>{generatedText}</strong> — the build that produced this page
+      <span class="ref-asof-sep">·</span>
+      <a href={`${REPO}scripts/verify`}>read the suite</a>
+    </p>
+  </section>
+
+  <section class="container ref-block">
+    <ul class="ref-stats">
+      <li class="ref-stat">
+        <span class="ref-stat-value">{report.total}</span>
+        <span class="ref-stat-label">
+          checks against an independently known answer
+        </span>
+      </li>
+      <li class="ref-stat">
+        <span class="ref-stat-value">{report.failed}</span>
+        <span class="ref-stat-label">
+          {
+            allPassed
+              ? "failing on the build that produced this page — the deploy would have stopped otherwise"
+              : "failing — this build should not have shipped"
+          }
+        </span>
+      </li>
+      <li class="ref-stat">
+        <span class="ref-stat-value">{report.suites.length}</span>
+        <span class="ref-stat-label">
+          suites, covering every calculation engine and every dataset on the site
+        </span>
+      </li>
+    </ul>
+  </section>
+
+  <section class="container ref-block">
+    <h2>What counts as a check</h2>
+    <div class="ref-prose">
+      <p>{METHOD}</p>
+      <p>
+        That rule is the whole point. It is easy to write a thousand checks that
+        confirm a program does what it does; those catch nothing. The checks below
+        are the ones that could, in principle, prove this site wrong — and two of
+        them did, the week they were written. Both are listed, not quietly fixed.
+      </p>
+    </div>
+  </section>
+
+  <section class="container ref-block">
+    <h2>Cross-examinations</h2>
+    <div class="vf-cards">
+      {
+        CROSS_CHECKS.map((c) => (
+          <div class="vf-card">
+            <h3>{c.title}</h3>
+            <p>{c.body}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container ref-block">
+    <h2>What the checks have caught</h2>
+    <div class="vf-findings">
+      {
+        FINDINGS.map((f) => (
+          <article class="vf-finding">
+            <p class="vf-finding-date">{f.date}</p>
+            <h3>{f.title}</h3>
+            <p>{f.body}</p>
+          </article>
+        ))
+      }
+    </div>
+    <p class="ref-caption">
+      Both were live on the site before the suite existed, and neither would have
+      been found by reading the page.
+    </p>
+  </section>
+
+  <section class="container ref-block">
+    <h2>Every suite, and what it holds the code to</h2>
+    <p class="ref-caption" style="margin-top:0">
+      Open any suite to see the individual checks, exactly as they ran on this
+      build — names, values and tolerances, straight from the run.
+    </p>
+
+    {
+      ordered.map(({ note, run }) => (
+        <article class="vf-suite">
+          <header class="vf-suite-head">
+            <div>
+              <h3>{note.title}</h3>
+              <p class="vf-suite-code">
+                {note.code.map((p, i) => (
+                  <>
+                    {i > 0 && <span class="vf-sep">·</span>}
+                    <a href={`${REPO}${p}`}>{p}</a>
+                  </>
+                ))}
+              </p>
+            </div>
+            <p class={`vf-count${run.failed === 0 ? "" : " vf-count--bad"}`}>
+              {run.failed === 0 ? `${run.checks} passing` : `${run.failed} of ${run.checks} failing`}
+            </p>
+          </header>
+
+          <p class="vf-blurb">{note.blurb}</p>
+
+          <p class="vf-oracles-head">Checked against</p>
+          <ul class="vf-oracles">
+            {note.oracles.map((o) => (
+              <li>{o}</li>
+            ))}
+          </ul>
+
+          <details class="vf-details">
+            <summary>
+              All {run.checks} checks in this suite, as they ran
+            </summary>
+            <div class="vf-sections">
+              {run.sections.map((sec) => (
+                <div class="vf-section">
+                  {sec.label && <p class="vf-section-label">{sec.label}</p>}
+                  <ul class="vf-checks">
+                    {sec.checks.map((c) => (
+                      <li class={c.ok ? "" : "vf-check--bad"}>
+                        <span class="vf-mark" aria-hidden="true">
+                          {c.ok ? "✓" : "✗"}
+                        </span>
+                        <span class="vf-check-name">{c.name}</span>
+                        {c.detail && <span class="vf-check-detail">{c.detail}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </details>
+        </article>
+      ))
+    }
+  </section>
+
+  <section class="container ref-block">
+    <h2>What this does not cover</h2>
+    <div class="ref-prose">
+      <p>
+        Being checked is not the same as being right for you. These checks prove
+        the arithmetic does what it claims; they say nothing about whether a model
+        is the right one for your situation, and nothing here is financial advice.
+      </p>
+      <p>
+        They also do not cover everything. Charts are checked for the numbers they
+        are given, not for whether the drawing reads correctly — an axis that
+        refits itself can make a large change look small. The illustrative tools
+        that are plain arithmetic are readable in place rather than separately
+        checked. And a check can only be as good as the answer behind it: where
+        that answer is a published figure, the figure is cited, and where it is a
+        hand calculation, the calculation is written out in the suite for you to
+        disagree with.
+      </p>
+      <p>
+        The suite is in the repository, under
+        <a href={`${REPO}scripts/verify`}>scripts/verify</a>. Run it yourself with
+        <code>npm run verify</code>. If you find something it misses, that is the
+        most useful thing you could tell us.
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .vf-cards {
+    display: grid;
+    gap: var(--space-md);
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+  .vf-card {
+    padding: var(--space-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+  .vf-card h3,
+  .vf-finding h3 {
+    margin: 0 0 0.4rem;
+    font-size: var(--step-0);
+  }
+  .vf-card p,
+  .vf-finding p {
+    margin: 0;
+    color: var(--color-text-soft);
+    line-height: 1.55;
+  }
+
+  .vf-findings {
+    display: grid;
+    gap: var(--space-md);
+  }
+  .vf-finding {
+    padding: var(--space-md);
+    border-left: 3px solid var(--color-accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface));
+  }
+  .vf-finding-date {
+    margin: 0 0 0.25rem;
+    font-family: var(--font-mono, monospace);
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+
+  .vf-suite {
+    padding: var(--space-md) 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .vf-suite:first-of-type {
+    border-top: none;
+  }
+  .vf-suite-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .vf-suite-head h3 {
+    margin: 0;
+    font-size: var(--step-1);
+  }
+  .vf-suite-code {
+    margin: 0.2rem 0 0;
+    font-family: var(--font-mono, monospace);
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+  .vf-suite-code a {
+    color: inherit;
+  }
+  .vf-sep {
+    padding: 0 0.4rem;
+    opacity: 0.5;
+  }
+  .vf-count {
+    margin: 0;
+    flex: none;
+    font-family: var(--font-mono, monospace);
+    font-size: var(--step--1);
+    color: var(--color-accent);
+    white-space: nowrap;
+  }
+  .vf-count--bad {
+    color: var(--color-error);
+  }
+  .vf-blurb {
+    margin: 0.7rem 0 0;
+    color: var(--color-text-soft);
+    line-height: 1.6;
+  }
+  .vf-oracles-head {
+    margin: var(--space-sm) 0 0.3rem;
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-muted);
+  }
+  .vf-oracles {
+    margin: 0;
+    padding-left: 1.1rem;
+    color: var(--color-text-soft);
+    line-height: 1.55;
+  }
+  .vf-oracles li + li {
+    margin-top: 0.45rem;
+  }
+
+  .vf-details {
+    margin-top: var(--space-sm);
+  }
+  .vf-details summary {
+    cursor: pointer;
+    font-size: var(--step--1);
+    color: var(--color-muted);
+  }
+  .vf-details summary:hover {
+    color: var(--color-text);
+  }
+  .vf-sections {
+    margin-top: var(--space-sm);
+    padding-left: 0.2rem;
+    border-left: 2px solid var(--color-border);
+  }
+  .vf-section + .vf-section {
+    margin-top: var(--space-sm);
+  }
+  .vf-section-label {
+    margin: 0 0 0.3rem 0.8rem;
+    font-size: var(--step--1);
+    font-weight: 700;
+    color: var(--color-text-soft);
+  }
+  .vf-checks {
+    margin: 0;
+    padding: 0 0 0 0.8rem;
+    list-style: none;
+  }
+  .vf-checks li {
+    display: grid;
+    grid-template-columns: 1.1rem 1fr;
+    gap: 0 0.3rem;
+    padding: 0.18rem 0;
+    font-size: var(--step--1);
+    line-height: 1.45;
+  }
+  .vf-mark {
+    color: var(--color-accent);
+  }
+  .vf-check--bad .vf-mark {
+    color: var(--color-error);
+  }
+  .vf-check-name {
+    color: var(--color-text-soft);
+  }
+  .vf-check-detail {
+    grid-column: 2;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.82em;
+    color: var(--color-muted);
+  }
+
+  @media (max-width: 40rem) {
+    .vf-suite-head {
+      flex-direction: column;
+    }
+  }
+</style>

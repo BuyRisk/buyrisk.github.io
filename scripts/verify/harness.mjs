@@ -119,6 +119,17 @@ class Checker {
   }
 }
 
+/** Results in run order, bucketed under the `group()` heading in force. */
+function groupResults(results) {
+  const out = [];
+  for (const r of results) {
+    const label = r.section ?? "";
+    if (out.length === 0 || out.at(-1).label !== label) out.push({ label, checks: [] });
+    out.at(-1).checks.push({ ok: r.ok, name: r.name, detail: r.detail });
+  }
+  return out;
+}
+
 /** Run every registered suite (or those named in `only`). */
 export async function run({ only = null, verbose = false, json = null } = {}) {
   const started = Date.now();
@@ -150,7 +161,10 @@ export async function run({ only = null, verbose = false, json = null } = {}) {
       checks: t.results.length,
       failed: bad.length,
       ms: Date.now() - t0,
-      sections: [...new Set(t.results.map((r) => r.section).filter(Boolean))],
+      // Grouped, in order, with every check's name and detail. The public
+      // /verified page is built from this, so the list it shows is the list
+      // that actually ran — it cannot drift from the suite or overstate it.
+      sections: groupResults(t.results),
       failures: bad.map((r) => ({ name: r.name, detail: r.detail })),
     });
     const mark = bad.length === 0 ? "ok  " : "FAIL";

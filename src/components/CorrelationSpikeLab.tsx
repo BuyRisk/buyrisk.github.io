@@ -74,8 +74,8 @@ export default function CorrelationSpikeLab() {
 
   const calmVol = portAmp(xA, xB, normalCorr);
   const spikeVol = portAmp(xA, xB, spikeCorr);
-  const cancelledCalm = avgAmp > 1e-9 ? (avgAmp - calmVol) / avgAmp : 0;
-  const cancelledSpike = avgAmp > 1e-9 ? (avgAmp - spikeVol) / avgAmp : 0;
+  const canceledCalm = avgAmp > 1e-9 ? (avgAmp - calmVol) / avgAmp : 0;
+  const canceledSpike = avgAmp > 1e-9 ? (avgAmp - spikeVol) / avgAmp : 0;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const nowRef = useRef<HTMLSpanElement>(null);
@@ -372,8 +372,8 @@ export default function CorrelationSpikeLab() {
               <span className="wl-bar-value">{pct(spikeVol)}</span>
             </div>
             <p className="wl-saved">
-              In calm markets, diversification cancels <strong>{pct(cancelledCalm, 0)}</strong> of
-              the risk. When correlations spike, only <strong>{pct(cancelledSpike, 0)}</strong>{" "}
+              In calm markets, diversification cancels <strong>{pct(canceledCalm, 0)}</strong> of
+              the risk. When correlations spike, only <strong>{pct(canceledSpike, 0)}</strong>{" "}
               cancels — the protection fades exactly when the moves are largest.
             </p>
             <p className="wl-saved" style={{ marginTop: "var(--space-sm)" }}>

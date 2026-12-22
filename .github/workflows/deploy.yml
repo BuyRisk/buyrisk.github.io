@@ -31,11 +31,12 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      # Blocks the deploy on the math, not just on the types. A wrong number
-      # builds and renders perfectly; this is the only thing that catches it.
-      - name: Verify (every engine against an independent answer)
-        run: npm run verify
-      - name: Build (type-check + production build)
+      # `npm run build` chains `verify:report` first, so the deploy is blocked
+      # on the math as well as the types — a wrong number builds and renders
+      # perfectly, and nothing else would catch it. The same run writes
+      # .verify-report.json, which /verified is built from, so that page can
+      # never claim a check the suite did not actually run.
+      - name: Verify math, type-check, and build
         run: npm run build
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v4

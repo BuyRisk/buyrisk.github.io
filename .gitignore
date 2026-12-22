@@ -2,6 +2,11 @@
 dist/
 .output/
 
+# `npm run verify:report` writes this, and `npm run build` runs that first, so
+# /verified is always built from the run that just happened. Committing it
+# would let a stale report outlive the suite it came from.
+.verify-report.json
+
 # dependencies
 node_modules/
 

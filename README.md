@@ -75,7 +75,12 @@ npm run verify -- --verbose     # print every check, not only failures
 npm run verify -- --json r.json # machine-readable report
 ```
 
-CI runs it before `npm run build`, so a failing check stops the deploy.
+`npm run build` runs it first, so a failing check stops the deploy. The same run
+writes `.verify-report.json`, which the public **[/verified](https://buyrisk.org/verified)**
+page is built from — so that page lists the checks that actually ran, and the
+build fails if a suite appears there undescribed or a description names a suite
+that did not run. The report is gitignored on purpose: a committed one could
+outlive the suite that produced it.
 
 The rule every check follows: **it must know the answer independently of the
 code it is checking.** A closed form, a case worked by hand, a figure published

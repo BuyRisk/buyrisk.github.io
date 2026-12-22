@@ -285,10 +285,22 @@ suite("copy", async (t) => {
   // sweep in Dec 2026 found 51 of them across 30 files, in prose students
   // read ("this licence was chosen with you in mind") as well as in comments.
   const BRITISH = [
-    /\bbehaviour/i, /\bcolour/i, /\blabell(ed|ing)\b/i, /\bmodell(ed|ing)\b/i,
-    /\bcentre(?!r)/i, /\bnormalis/i, /\borganis/i, /\brecognis/i, /\bsummaris/i,
-    /\bminimis/i, /\bmaximis/i, /\blicence/i, /\bdefence/i, /\bgrey\b/i,
-    /\bwhilst\b/i, /\bamongst\b/i, /\bjudgement\b/i, /\bfavour/i, /\bpractise\b/i,
+    // -our
+    /\bbehaviour/i, /\bcolour/i, /\bfavour/i, /\bhonour/i, /\blabour\b/i,
+    /\bneighbour/i, /\bhumour/i, /\brumour/i, /\bendeavour/i,
+    // doubled l
+    /\blabell(ed|ing)\b/i, /\bmodell(ed|ing)\b/i, /\bcancell(ed|ing)\b/i,
+    /\btravell(ed|ing)\b/i, /\bfuell(ed|ing)\b/i, /\bsignall(ed|ing)\b/i,
+    // -ise / -isation
+    /\bnormalis/i, /\borganis/i, /\brecognis/i, /\bsummaris/i, /\bminimis/i,
+    /\bmaximis/i, /\bspecialis/i, /\bstandardis/i, /\butilis/i, /\bapologis/i,
+    // -re and -ce
+    /\bcentre/i, /\bmetre\b/i, /\blitre\b/i, /\blicence/i, /\bdefence/i,
+    /\boffence/i, /\bpractise\b/i,
+    // the rest
+    /\bgrey\b/i, /\bwhilst\b/i, /\bamongst\b/i, /\bjudgement\b/i,
+    /\bsceptic/i, /\bprogramme\b/i, /\binstalment\b/i, /\bfulfil\b/i,
+    /\bstorey\b/i, /\bcheque\b/i, /\baluminium\b/i, /\bplough/i, /\bmould/i,
   ];
   const walk = (dir, out = []) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {

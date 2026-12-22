@@ -88,6 +88,16 @@ deterministic.
   the suite's first build, all but two were wrong expectations, not site bugs.
   Prove the site is wrong before changing the site.
 
+### `/verified`, the public page
+
+`src/pages/verified.astro` is built from two halves that cannot drift apart:
+`.verify-report.json` (written by the run `npm run build` chains, gitignored so a
+stale one cannot outlive its suite) and `src/data/verification.ts` (hand-written:
+what each suite knows that the code does not). **Adding a suite means adding its
+note**, keyed by the suite's registered name — the page throws at build time if a
+suite ran undescribed or a note names a suite that did not run, because a page
+advertising a check nobody wrote is worse than no page.
+
 ## Conventions
 
 ### Components

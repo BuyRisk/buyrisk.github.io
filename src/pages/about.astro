@@ -105,14 +105,15 @@ const allDatasetIds = Object.keys(DATASETS);
         license, and only derived aggregates are ever published.
       </p>
       <p>
-        <strong>How the calculations are checked.</strong> Wherever an authoritative
-        reference exists, the engines are tested against it. The Social Security
-        calculator reproduces the SSA's own published benefit examples to the dime.
-        The federal tax engine is checked against hand-computed cases and
-        cross-examined against an independent spreadsheet implementation of the
-        same law. Those tests live in the repository and are run before changes
-        ship. The simpler illustrative tools are ordinary arithmetic you can read
-        for yourself.
+        <strong>How the calculations are checked.</strong> Every engine on the site is
+        checked against an answer worked out somewhere other than the engine — a
+        closed-form formula, a case computed by hand, a figure the original source
+        published, or a second implementation that has to agree with the first. The
+        Social Security calculator reproduces the SSA's own published benefit
+        examples to the dime; the federal tax engine was cross-examined against an
+        independent spreadsheet implementation of the same law, which is how a bug
+        in it was found. The checks run on every deploy, and a failing one stops the
+        site from shipping. <a href="/verified">See what they are and what they caught →</a>
       </p>
       <p>
         <strong>How it's written.</strong> The tools and much of the writing here are

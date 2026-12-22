@@ -74,7 +74,7 @@ export default function RandomnessLab() {
 
   const portVol = portfolioVol(weights, cov);
   const avgVol = weightedAverageVol(weights, sigmas);
-  const cancelled = avgVol > 1e-9 ? (avgVol - portVol) / avgVol : 0;
+  const canceled = avgVol > 1e-9 ? (avgVol - portVol) / avgVol : 0;
 
   const weightsKey = weights.map((w) => w.toFixed(4)).join(",");
   const { realizedVol, allDownFrac } = useMemo(() => {
@@ -522,7 +522,7 @@ export default function RandomnessLab() {
               <span className="wl-bar-value">{pct(realizedVol)}</span>
             </div>
             <p className="wl-saved">
-              Diversification should cancel <strong>{pct(cancelled, 0)}</strong> of the
+              Diversification should cancel <strong>{pct(canceled, 0)}</strong> of the
               volatility, but this run came out to {pct(realizedVol)}, not the theoretical{" "}
               {pct(portVol)}. Noise means it's never exact, and every asset fell
               together <strong>{pct(allDownFrac, 0)}</strong> of the time.

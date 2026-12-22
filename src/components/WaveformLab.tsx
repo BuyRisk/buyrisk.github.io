@@ -87,7 +87,7 @@ export default function WaveformLab() {
     return { portAmp: Math.sqrt(re * re + im * im), avgAmp: avg };
   }, [assets, weights, amps, phases]);
 
-  const cancelled = avgAmp > 1e-9 ? (avgAmp - portAmp) / avgAmp : 0;
+  const canceled = avgAmp > 1e-9 ? (avgAmp - portAmp) / avgAmp : 0;
 
   // Efficient frontier, using the same correlation model that drives the waves:
   // corr(i, j) = cos(phase_i - phase_j). The y-axis uses each asset's expected
@@ -506,7 +506,7 @@ export default function WaveformLab() {
               <span className="wl-bar-value">{pct(portAmp)}</span>
             </div>
             <p className="wl-saved">
-              Out-of-phase waves cancel <strong>{pct(cancelled, 0)}</strong> of the
+              Out-of-phase waves cancel <strong>{pct(canceled, 0)}</strong> of the
               volatility. That shrinkage is diversification: exactly the portfolio's
               volatility falling below the average of its parts.
             </p>
