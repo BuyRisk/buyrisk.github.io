@@ -39,9 +39,14 @@ export const SUITE_NOTES: SuiteNote[] = [
     title: "Portfolio math and the simulators",
     code: ["src/lib/portfolio.ts"],
     blurb:
-      "The covariance machinery behind the portfolio lab, the efficient frontier and every Monte Carlo on the site. Correlation matrices, the Cholesky factor used to correlate shocks, the random number generator, and the geometric Brownian motion and mean-reverting paths the simulators draw.",
+      "The covariance machinery behind the portfolio lab, the efficient frontier and every Monte Carlo on the site. Correlation matrices, the Cholesky factor used to correlate shocks, the random number generator, the geometric Brownian motion and mean-reverting paths the simulators draw, and the exact long-only frontier and tangency-portfolio solvers behind the diversification lesson.",
     oracles: [
       "Two-asset portfolio variance written out by hand, and the limiting cases: at ρ = +1 the portfolio volatility is the weighted average of the parts; at ρ = −1 a specific weighting cancels it to exactly zero; with N identical independent assets it falls as σ/√N.",
+      "The two-asset minimum-variance weight from its closed form, (σ₂² − ρσ₁σ₂)/(σ₁² + σ₂² − 2ρσ₁σ₂), confirmed independently by a numerical derivative that must vanish there.",
+      "The efficient frontier against what defines it: of 20,000 random long-only portfolios built from the real asset statistics, none may sit above the curve. Every interior frontier point must also satisfy the Karush–Kuhn–Tucker optimality conditions, a certificate of a true minimum that holds whatever method found it.",
+      "With two assets the frontier must lie exactly on the closed-form curve, since the target return fixes the weight.",
+      "The tangency portfolio, the risky mix with the steepest line from T-bills, against a two-asset closed form worked by hand, then on the real data against what defines it: no random portfolio may have a higher Sharpe ratio, the capital market line must touch the frontier and never run below it, and the optimality conditions for a long-only maximum Sharpe ratio must hold.",
+      "The alternate-history resampler against the textbook standard error: 98-year sample means must scatter with spread σ/√T.",
       "The Cholesky factor multiplied back out has to reproduce the matrix it came from.",
       "The pseudo-random generator checked against an independently rewritten reference, and its normal draws against the first four moments of a normal distribution.",
       "Geometric Brownian motion against its two closed forms: an average outcome of S₀·exp(μT) and a median outcome of S₀·exp((μ − σ²/2)·T). The gap between them is volatility drag, which the site teaches.",

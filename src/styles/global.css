@@ -407,7 +407,10 @@ main {
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
-  transform: translateX(-50%) translateY(4px);
+  /* --tip-dx is set by the bubble-placement script in BaseLayout to keep the
+     bubble inside the viewport near a screen edge; the arrow shifts back by
+     the same amount so it still points at the icon. */
+  transform: translateX(calc(-50% + var(--tip-dx, 0px))) translateY(4px);
   z-index: 40;
   width: max-content;
   max-width: 15rem;
@@ -432,7 +435,7 @@ main {
   content: "";
   position: absolute;
   top: 100%;
-  left: 50%;
+  left: calc(50% - var(--tip-dx, 0px));
   transform: translateX(-50%);
   border: 5px solid transparent;
   border-top-color: var(--color-text);
@@ -442,5 +445,165 @@ main {
 .infotip:focus-within .infotip-bubble {
   opacity: 1;
   visibility: visible;
-  transform: translateX(-50%) translateY(0);
+  transform: translateX(calc(-50% + var(--tip-dx, 0px))) translateY(0);
+}
+.infotip.tip-below .infotip-bubble {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+.infotip.tip-below .infotip-bubble::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: var(--color-text);
+}
+.infotip.tip-hide .infotip-bubble {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ---------- Hover definitions: Term.astro / Term.tsx ----------
+   A term in running text that shows its glossary definition on hover, on
+   keyboard focus, or on tap (the tap toggles [data-open] via the script in
+   BaseLayout). Hover is limited to devices that really hover, so a tap on a
+   phone does not leave a "sticky" bubble that the next tap cannot close. */
+.term {
+  position: relative;
+  cursor: help;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 75%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+  border-radius: 3px;
+  outline: none;
+}
+.term:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+.term[data-open],
+.term:focus-visible {
+  text-decoration-style: solid;
+  text-decoration-color: var(--color-accent);
+}
+.term-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(calc(-50% + var(--tip-dx, 0px))) translateY(4px);
+  z-index: 45;
+  width: max-content;
+  max-width: min(19rem, calc(100vw - 24px));
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius);
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-family: var(--font-sans);
+  font-size: var(--step--1);
+  font-weight: 400;
+  font-style: normal;
+  font-variant-numeric: normal;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  white-space: normal;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--transition), transform var(--transition);
+}
+/* A bridge across the gap, so the pointer can travel onto the bubble without
+   it vanishing (WCAG 1.4.13: hover content must be hoverable). */
+.term-bubble::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 10px;
+}
+.term-bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - var(--tip-dx, 0px));
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: var(--color-text);
+}
+/* Terms sit inside lab controls whose descendant rules (".wl-slider span
+   strong { color: … }" and many like it in simtool.css) would otherwise reach
+   into the bubble and paint light text on its light background. Two classes
+   outrank any one-class-plus-elements selector, so the bubble keeps its own
+   typography wherever it is dropped. */
+.term .term-bubble,
+.term .term-bubble .term-bubble-head {
+  color: var(--color-bg);
+  font-size: var(--step--1);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.term .term-bubble .term-bubble-head {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 0.15rem;
+}
+.term .term-bubble .term-sym {
+  color: inherit;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .term:hover .term-bubble {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(calc(-50% + var(--tip-dx, 0px))) translateY(0);
+  }
+  .term:hover {
+    text-decoration-style: solid;
+    text-decoration-color: var(--color-accent);
+  }
+}
+.term:focus-visible .term-bubble,
+.term[data-open] .term-bubble {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(calc(-50% + var(--tip-dx, 0px))) translateY(0);
+}
+.term.tip-below .term-bubble {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+.term.tip-below .term-bubble::before {
+  top: auto;
+  bottom: 100%;
+}
+.term.tip-below .term-bubble::after {
+  top: auto;
+  bottom: 100%;
+  border-top-color: transparent;
+  border-bottom-color: var(--color-text);
+}
+/* Escape dismisses a bubble without moving the pointer (WCAG 1.4.13). */
+.term.tip-hide .term-bubble {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .term-bubble {
+    transition: none;
+  }
+}
+
+/* ModuleTabs scrolls itself into view on a #tab deep link; clear the sticky
+   site header (about 4rem) so the tab bar is not hidden under it. */
+.module-tabs-root {
+  scroll-margin-top: calc(4.5rem + var(--space-sm));
 }

@@ -331,4 +331,15 @@ suite("copy", async (t) => {
     offenders.length === 0,
     offenders.slice(0, 6).join("; ")
   );
+
+  // -------------------------------------------------------------------------
+  t.group("the diversification lesson's glossary figures");
+
+  // "a century of US stock returns pins the average down only to within about
+  // N percentage points": the standard error σ/√T of the dataset behind it.
+  const years = assetStats.span[1] - assetStats.span[0] + 1;
+  pin("“within about N percentage points” is the standard error of the mean stock return", "src/data/glossary.ts",
+    /pins the average down only to within about ([\d.]+) percentage points/,
+    (assetStats.assets["us-stocks"].sigma / Math.sqrt(years)) * 100, 0.5);
+  t.range("…and the history behind it really is about a century", years, 90, 110);
 });

@@ -1,0 +1,28 @@
+---
+/**
+ * A term that explains itself: hover, keyboard focus, or a tap shows its
+ * glossary definition in a bubble. Zero client JS of its own; the bubble is
+ * pure CSS (`.term*` in global.css), nudged on screen by the small shared
+ * script in BaseLayout. Term.tsx is the twin for text inside React islands.
+ *
+ *   <Term k="Correlation">ρ</Term>       symbol on the page, definition on hover
+ *   <Term k="Efficient frontier" />      the term's own name as the visible text
+ *
+ * `k` is typed against the glossary, so a missing key fails `astro check`.
+ * Underline a term at its first use per section, not every repetition.
+ *
+ * Kept on one line below on purpose: Astro preserves whitespace, and a line
+ * break inside an inline element becomes a stray space in the sentence.
+ */
+import { lookupTerm, type TermKey } from "../data/glossary";
+
+interface Props {
+  k: TermKey;
+}
+
+const { k } = Astro.props;
+const t = lookupTerm(k);
+const id = `term-${Math.random().toString(36).slice(2, 10)}`;
+const hasText = Astro.slots.has("default");
+---
+<span class="term" tabindex="0" aria-describedby={id}>{hasText ? <slot /> : t.term}<span class="term-bubble" role="tooltip" id={id}><strong class="term-bubble-head">{t.symbol && <span class="term-sym">{t.symbol}</span>}{t.symbol && " "}{t.term}</strong>{t.def}</span></span>

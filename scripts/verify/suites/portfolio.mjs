@@ -10,7 +10,7 @@
  * motion.
  */
 import { suite } from "../harness.mjs";
-import { lib } from "../load.mjs";
+import { data, lib } from "../load.mjs";
 
 /** Sample Pearson correlation of two equal-length series. */
 function corr(a, b) {
@@ -405,4 +405,176 @@ suite("portfolio", async (t) => {
   const before = [4, 1, 3, 2];
   P.percentile(before, 0.5);
   t.ok("percentile does not sort its caller's array", JSON.stringify(before) === "[4,1,3,2]");
+
+  // -------------------------------------------------------------------------
+  t.group("two assets in closed form (the diversification hero)");
+
+  // σ = (0.2, 0.1), μ = (0.10, 0.05), ρ = 0.3, w = 0.6, worked by hand:
+  //   σp² = 0.36(0.04) + 0.16(0.01) + 2(0.6)(0.4)(0.3)(0.2)(0.1) = 0.01888
+  const p2 = P.twoAssetPoint(0.6, 0.1, 0.05, 0.2, 0.1, 0.3);
+  t.near("two-asset return is the weighted average: 0.6(10%) + 0.4(5%)", p2.mu, 0.08, 1e-12);
+  t.near("two-asset volatility is √0.01888", p2.vol, Math.sqrt(0.01888), 1e-12);
+  const terms = P.twoAssetVarianceTerms(0.6, 0.2, 0.1, 0.3);
+  t.near("variance terms: w₁²σ₁² = 0.0144", terms.own1, 0.0144, 1e-12);
+  t.near("variance terms: w₂²σ₂² = 0.0016", terms.own2, 0.0016, 1e-12);
+  t.near("variance terms: 2w₁w₂ρσ₁σ₂ = 0.00288", terms.cross, 0.00288, 1e-12);
+  t.ok("the cross term is negative when ρ < 0, and only then",
+    P.twoAssetVarianceTerms(0.5, 0.2, 0.1, -0.4).cross < 0 && P.twoAssetVarianceTerms(0.5, 0.2, 0.1, 0.4).cross > 0);
+  t.near("at ρ = +1 volatility is exactly the weighted average (no free lunch)",
+    P.twoAssetPoint(0.3, 0.1, 0.05, 0.2, 0.1, 1).vol, 0.3 * 0.2 + 0.7 * 0.1, 1e-12);
+
+  // Minimum-variance weight, hand-worked: den = 0.04 + 0.01 − 2(0.3)(0.02) = 0.038,
+  // num = 0.01 − 0.3(0.02) = 0.004, so w* = 0.004 / 0.038.
+  const wStar = P.twoAssetMinVarWeight(0.2, 0.1, 0.3);
+  t.near("min-variance weight is 0.004 / 0.038", wStar, 0.004 / 0.038, 1e-12);
+  // Independent of the formula: the slope of variance in w is ~0 there.
+  const varAt = (w) => P.twoAssetPoint(w, 0.1, 0.05, 0.2, 0.1, 0.3).vol ** 2;
+  t.near("…and variance is flat there (numerical derivative ≈ 0)", (varAt(wStar + 1e-6) - varAt(wStar - 1e-6)) / 2e-6, 0, 1e-8);
+  t.ok("…and it is a minimum, not a maximum", varAt(wStar) < varAt(wStar + 0.05) && varAt(wStar) < varAt(wStar - 0.05));
+  t.near("at ρ = −1 the weight σ₂/(σ₁+σ₂) cancels risk to zero",
+    P.twoAssetPoint(0.1 / 0.3, 0.1, 0.05, 0.2, 0.1, -1).vol, 0, 1e-9);
+  t.near("…and that is the min-variance weight the formula gives at ρ = −1",
+    P.twoAssetMinVarWeight(0.2, 0.1, -1), 0.1 / 0.3, 1e-12);
+  t.eq("at ρ = +1 with unequal risks, long-only min variance is all in the safer asset",
+    P.twoAssetMinVarWeight(0.2, 0.1, 1), 0);
+
+  // -------------------------------------------------------------------------
+  t.group("linear solver");
+
+  const lin = P.solveLinear([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]], [8, -11, -3]);
+  t.ok("solves the textbook 3×3 system to (2, 3, −1)",
+    lin && Math.abs(lin[0] - 2) < 1e-12 && Math.abs(lin[1] - 3) < 1e-12 && Math.abs(lin[2] + 1) < 1e-12, JSON.stringify(lin));
+  t.eq("a singular matrix returns null", P.solveLinear([[1, 2], [2, 4]], [1, 2]), null);
+
+  // -------------------------------------------------------------------------
+  t.group("the exact long-only frontier, against closed forms and invariants");
+
+  // Two assets: the return pins the weight, so every frontier point must sit on
+  // the closed-form curve at w = (t − μ₂)/(μ₁ − μ₂).
+  const cov2 = P.covarianceMatrix([[1, 0.3], [0.3, 1]], [0.2, 0.1]);
+  const F2 = P.exactFrontier([0.1, 0.05], cov2, 40);
+  t.near("2-asset global min variance matches the closed-form weight", F2.minVar.weights[0], wStar, 1e-9);
+  t.every("2-asset frontier points lie on the closed-form curve", F2.efficient, (p) => {
+    const w = (p.mu - 0.05) / 0.05;
+    return Math.abs(p.vol - P.twoAssetPoint(w, 0.1, 0.05, 0.2, 0.1, 0.3).vol) < 1e-9;
+  });
+
+  // Real six-asset statistics: the dataset the frontier lab draws.
+  const { assetStats } = await data("asset-stats");
+  const ids = ["us-stocks", "small-cap-value", "corporate-bonds", "treasuries", "tbills", "gold"];
+  const rMus = ids.map((id) => assetStats.assets[id].mu);
+  const sig = ids.map((id) => assetStats.assets[id].sigma);
+  const Creal = ids.map((a) => ids.map((b) => assetStats.correlation[a][b]));
+  const covR = P.covarianceMatrix(Creal, sig);
+  const F = P.exactFrontier(rMus, covR, 50);
+
+  t.every("frontier weights are long-only and sum to 1", F.efficient.concat(F.inefficient), (p) =>
+    p.weights.every((w) => w >= 0) && Math.abs(p.weights.reduce((s, w) => s + w, 0) - 1) < 1e-9);
+  t.every("each point's stated return and risk match its weights", F.efficient, (p) =>
+    Math.abs(P.portfolioReturn(p.weights, rMus) - p.mu) < 1e-12 && Math.abs(P.portfolioVol(p.weights, covR) - p.vol) < 1e-12);
+  t.ok("the global minimum is no riskier than the safest single asset", F.minVar.vol <= Math.min(...sig) + 1e-12,
+    `${F.minVar.vol} vs ${Math.min(...sig)}`);
+  t.every("the efficient branch climbs: more risk always buys more return", F.efficient.slice(1), (p, i) =>
+    p.mu > F.efficient[i].mu && p.vol >= F.efficient[i].vol - 1e-12);
+  t.near("the efficient branch ends at the highest-return asset", F.efficient.at(-1).mu, Math.max(...rMus), 1e-12);
+
+  // The invariant that defines "efficient", independent of how it was found:
+  // no long-only portfolio, however chosen, lands above the frontier.
+  const rCloud = P.randomPortfolios(rMus, covR, 20000, 424242);
+  const muAtVol = (v) => {
+    // Upper-branch return at risk v, by interpolation on a dense frontier.
+    const e = F.efficient;
+    if (v <= e[0].vol) return e[0].mu;
+    for (let k = 1; k < e.length; k++) {
+      if (v <= e[k].vol) return e[k - 1].mu + ((e[k].mu - e[k - 1].mu) * (v - e[k - 1].vol)) / (e[k].vol - e[k - 1].vol);
+    }
+    return e.at(-1).mu;
+  };
+  // Interpolating between frontier points cuts the (concave) curve's chord, so
+  // allow the chord's sag; the dense 50-point grid keeps that well under 0.05pp.
+  t.every("no random long-only portfolio sits above the frontier (20,000 tried)", rCloud, (p) => p.mu <= muAtVol(p.vol) + 5e-4);
+  t.every("no random portfolio is less risky than the frontier at its return", rCloud.slice(0, 400), (p) =>
+    p.vol >= P.minVariancePortfolio(rMus, covR, p.mu).vol - 1e-12);
+
+  // Optimality certificate (KKT). At a true minimum, the marginal variance
+  // (Σw)ᵢ of every held asset equals λ + γμᵢ for one pair (λ, γ), and no unheld
+  // asset would lower variance if added: (Σw)ᵢ ≥ λ + γμᵢ. This is a property of
+  // the optimum, not of the algorithm that found it.
+  const kkt = (p) => {
+    const g = covR.map((row) => row.reduce((s, c, j) => s + c * p.weights[j], 0));
+    const held = p.weights.map((w, i) => (w > 1e-7 ? i : -1)).filter((i) => i >= 0);
+    if (held.length < 2) return true;
+    const [i, j] = held;
+    const gam = (g[i] - g[j]) / (rMus[i] - rMus[j]);
+    const lam = g[i] - gam * rMus[i];
+    const heldOk = held.every((k) => Math.abs(g[k] - (lam + gam * rMus[k])) < 1e-9);
+    const unheldOk = p.weights.every((w, k) => w > 1e-7 || g[k] >= lam + gam * rMus[k] - 1e-9);
+    return heldOk && unheldOk && gam >= -1e-9;
+  };
+  t.every("every interior efficient point satisfies the KKT optimality conditions", F.efficient.slice(1, -1), kkt);
+
+  const above = P.efficientAtVol(rMus, covR, 0.12, F.minVar);
+  t.near("efficientAtVol lands on the requested risk", above.vol, 0.12, 1e-6);
+  t.ok("…and nothing on the frontier at that risk pays more", F.efficient.every((p) => p.vol > 0.12 + 1e-6 || p.mu <= above.mu + 1e-9));
+  t.eq("efficientAtVol refuses a risk left of the minimum-variance point", P.efficientAtVol(rMus, covR, F.minVar.vol / 2, F.minVar), null);
+
+  // -------------------------------------------------------------------------
+  t.group("resampled histories (how sure is the frontier?)");
+
+  // The spread of a 98-year sample mean must be the standard error σ/√T:
+  // a textbook result that knows nothing about this code.
+  const T = 98;
+  const draws = P.resampledMoments(rMus, covR, T, 1500, 77);
+  const stockMeans = draws.map((d) => d.mus[0]);
+  t.near("resampled stock means center on the true mean", mean(stockMeans), rMus[0], 0.003);
+  t.rel("their spread is the standard error σ/√T", sd(stockMeans), sig[0] / Math.sqrt(T), 0.06);
+  t.rel("resampled stock volatility centers on the true σ", mean(draws.map((d) => Math.sqrt(d.cov[0][0]))), sig[0], 0.02);
+
+  // -------------------------------------------------------------------------
+  t.group("a safe asset: the capital market line and the tangency portfolio");
+
+  // Riskless mixes are linear in the share held: worked by hand.
+  const mix = P.riskFreeMix(0.6, 0.03, { mu: 0.09, vol: 0.15 });
+  t.near("60% in a 9%/15% portfolio, 40% at 3%: return 6.6%", mix.mu, 0.066, 1e-12);
+  t.near("…and risk exactly 60% of 15%, i.e. 9%", mix.vol, 0.09, 1e-12);
+
+  // Two assets, worked by hand from the closed form
+  //   w₁ = (e₁σ₂² − e₂ρσ₁σ₂) / (e₁σ₂² + e₂σ₁² − (e₁+e₂)ρσ₁σ₂),  e = μ − rf.
+  // σ 0.2/0.1, μ 0.10/0.05, ρ 0.3, rf 0.02: 0.00062 / 0.00134.
+  const T2 = P.tangencyPortfolio([0.1, 0.05], cov2, 0.02);
+  t.near("2-asset tangency weight matches the closed form 0.00062/0.00134", T2.weights[0], 0.00062 / 0.00134, 1e-9);
+  t.ok("…and no 2-asset mix on a fine grid has a steeper line", Array.from({ length: 1001 }, (_, k) => k / 1000).every((w) => {
+    const q = P.twoAssetPoint(w, 0.1, 0.05, 0.2, 0.1, 0.3);
+    return P.sharpe(q.mu, q.vol, 0.02) <= P.sharpe(T2.mu, T2.vol, 0.02) + 1e-12;
+  }));
+  t.eq("no tangency when nothing beats the safe rate", P.tangencyPortfolio([0.01, 0.015], cov2, 0.02), null);
+
+  // Real data, as the lesson's safe-asset lab uses it: T-bills become the
+  // riskless rate and the other five assets are the risky menu.
+  const rf = assetStats.assets.tbills.mu;
+  const keep = ids.map((id, i) => (id === "tbills" ? -1 : i)).filter((i) => i >= 0);
+  const kMus = keep.map((i) => rMus[i]);
+  const kCov = keep.map((i) => keep.map((j) => covR[i][j]));
+  const TR = P.tangencyPortfolio(kMus, kCov, rf);
+  const sT = P.sharpe(TR.mu, TR.vol, rf);
+  t.near("tangency weights are long-only and sum to 1", TR.weights.reduce((s, w) => s + w, 0), 1, 1e-12);
+  t.ok("…with no negative weight", TR.weights.every((w) => w >= 0));
+
+  // Invariant 1: no sampled portfolio has a steeper line from the safe rate.
+  const kCloud = P.randomPortfolios(kMus, kCov, 20000, 4242);
+  t.ok("none of 20,000 random portfolios has a higher Sharpe ratio", kCloud.every((p) => P.sharpe(p.mu, p.vol, rf) <= sT + 1e-9));
+
+  // Invariant 2: the line touches the frontier and never runs below it, which
+  // is what "tangent" means and holds whatever the solver does.
+  const KF = P.exactFrontier(kMus, kCov, 80);
+  t.every("the capital market line lies on or above every frontier point", [...KF.efficient, ...KF.inefficient], (p) => p.mu <= rf + sT * p.vol + 1e-9);
+  t.near("…and the tangency portfolio sits on the frontier itself", P.minVariancePortfolio(kMus, kCov, TR.mu).vol, TR.vol, 1e-9);
+
+  // Invariant 3: KKT for max Sharpe, long-only. With λ = wᵀe / wᵀΣw, every
+  // held asset has e_i = λ(Σw)_i and every unheld one e_i ≤ λ(Σw)_i.
+  const ex = kMus.map((m) => m - rf);
+  const g = kCov.map((row) => row.reduce((s, c, j) => s + c * TR.weights[j], 0));
+  const lamT = TR.weights.reduce((s, w, i) => s + w * ex[i], 0) / TR.weights.reduce((s, w, i) => s + w * g[i], 0);
+  t.every("held assets satisfy e_i = λ(Σw)_i", TR.weights.map((w, i) => [w, i]).filter(([w]) => w > 1e-7), ([, i]) => Math.abs(ex[i] - lamT * g[i]) < 1e-9);
+  t.every("unheld assets satisfy e_i ≤ λ(Σw)_i", TR.weights.map((w, i) => [w, i]).filter(([w]) => w <= 1e-7), ([, i]) => ex[i] <= lamT * g[i] + 1e-9);
 });

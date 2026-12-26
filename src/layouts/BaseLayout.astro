@@ -114,5 +114,66 @@ const fullTitle = title === "Buy Risk" ? title : `${title} · Buy Risk`;
         left: 0.5rem;
       }
     </style>
+    <script>
+      // Hover definitions (.term) and input info tips (.infotip) share one
+      // small, delegated script, so it covers static Astro text and React
+      // islands alike, including tabs mounted after load. It does three things
+      // CSS cannot: keep a bubble inside the viewport near a screen edge, let a
+      // tap open and close a term on touch screens, and let Escape dismiss a
+      // bubble without moving the pointer (WCAG 1.4.13).
+      const TIPS = ".term, .infotip";
+      const MARGIN = 10;
+
+      function place(el: HTMLElement) {
+        const bubble = el.querySelector<HTMLElement>(":scope > .term-bubble, .infotip-bubble");
+        if (!bubble) return;
+        el.style.setProperty("--tip-dx", "0px");
+        el.classList.remove("tip-below", "tip-hide");
+        const r = bubble.getBoundingClientRect();
+        const vw = document.documentElement.clientWidth;
+        let dx = 0;
+        if (r.left < MARGIN) dx = MARGIN - r.left;
+        else if (r.right > vw - MARGIN) dx = vw - MARGIN - r.right;
+        el.style.setProperty("--tip-dx", `${Math.round(dx)}px`);
+        if (r.top < MARGIN) el.classList.add("tip-below");
+      }
+
+      const tipOf = (t: EventTarget | null, sel = TIPS) =>
+        t instanceof Element ? (t.closest(sel) as HTMLElement | null) : null;
+
+      document.addEventListener("mouseover", (e) => {
+        const el = tipOf(e.target);
+        if (el && !el.contains(e.relatedTarget as Node | null)) place(el);
+      });
+      document.addEventListener("focusin", (e) => {
+        const el = tipOf(e.target);
+        if (el) place(el);
+      });
+      document.addEventListener("mouseout", (e) => {
+        const el = tipOf(e.target);
+        if (el && !el.contains(e.relatedTarget as Node | null)) el.classList.remove("tip-hide");
+      });
+      document.addEventListener("click", (e) => {
+        // A tap or click inside an open bubble (selecting its text) keeps it open.
+        if (tipOf(e.target, ".term-bubble")) return;
+        const el = tipOf(e.target, ".term");
+        document.querySelectorAll<HTMLElement>(".term[data-open]").forEach((o) => {
+          if (o !== el) o.removeAttribute("data-open");
+        });
+        if (!el) return;
+        if (el.hasAttribute("data-open")) el.removeAttribute("data-open");
+        else {
+          place(el);
+          el.setAttribute("data-open", "");
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        document.querySelectorAll<HTMLElement>(".term[data-open]").forEach((o) => o.removeAttribute("data-open"));
+        document.querySelectorAll<HTMLElement>(".term:hover, .term:focus, .infotip:hover, .infotip:focus").forEach((o) =>
+          o.classList.add("tip-hide")
+        );
+      });
+    </script>
   </body>
 </html>

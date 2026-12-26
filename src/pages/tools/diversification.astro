@@ -1,142 +1,225 @@
 ---
-// Page shell for /tools/diversification: intro + the DiversificationModule
-// island + sources and next-tool link.
+// /tools/diversification: the site's first lesson page built by backwards
+// design (docs/backwards-design-diversification.md). Objectives first, then
+// one part per objective, each ending in a takeaway, then a self-check.
+//   Part 1  TwoAssetFrontierLab   the free lunch (objectives 1, 2)
+//   Part 2  FrontierLab           the efficient frontier (objective 3, primary)
+//   Part 3  SafeAssetLab          a safe asset, the capital market line and the
+//                                 tangency portfolio (objective 4)
+//   Part 4  StockCountLab         risk falls to a floor (objective 5)
+//   Part 5  DiversificationModule five more views: mechanism and limits (6)
+//   Check   DiversificationQuiz   one or two questions per objective
+// Math terms explain themselves on hover via Term.astro / Term.tsx, backed by
+// the glossary so the two never disagree.
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import TwoAssetFrontierLab from "../../components/TwoAssetFrontierLab.tsx";
+import FrontierLab from "../../components/FrontierLab.tsx";
+import SafeAssetLab from "../../components/SafeAssetLab.tsx";
+import StockCountLab from "../../components/StockCountLab.tsx";
 import DiversificationModule from "../../components/DiversificationModule.tsx";
+import DiversificationQuiz from "../../components/DiversificationQuiz.tsx";
+import Term from "../../components/Term.astro";
 import NextTool from "../../components/NextTool.astro";
 import Sources from "../../components/Sources.astro";
 import RegionNote from "../../components/RegionNote.astro";
 import "../../styles/simtool.css";
+import "../../styles/lesson.css";
 ---
 
 <BaseLayout
   title="Diversification"
-  description="Diversification from first principles: how out-of-phase ups and downs cancel to lower risk. Start with the pure idea as interfering waves, then add real, noisy returns and watch the free lunch shrink but not vanish."
+  description="Why a mix can be safer than its safest ingredient, built up from two assets to the efficient frontier on a century of real returns, then down to diversification's limits. Predict, slide, and check yourself."
 >
   <section class="container wl-intro">
-    <p class="eyebrow">Interactive Tool</p>
+    <p class="eyebrow">Interactive Lesson</p>
     <h1>Diversification: the only free lunch</h1>
     <p class="lede">
-      Mixing assets that don't move in lockstep lowers a portfolio's risk without
-      lowering its expected return: the closest thing investing has to a free
-      lunch. It's free because of <em>which</em> risk it removes. Markets pay you
-      for risk nobody can escape — the whole market falling at once — but pay
-      nothing for the risk that one company stumbles, because anyone can delete
-      that by owning many companies. Diversifying throws away only the unpaid
-      kind, which is why the return survives the risk reduction.
-      Meet it in five views: first the pure idea, where out-of-phase waves
-      cancel; then the catch, where correlations aren't constant — they spike in
-      the extremes and the free lunch shrinks just when moves are largest; then
-      the messy reality of real, noisy returns; then its opposite, where a
-      "500-stock" index turns out to ride on a handful of giants; and last, what
-      actually decides each holding's weight.
+      How can a mix of investments be safer than the safest thing in it? Because risk, unlike return, does not
+      simply average. Combine assets that don't move in lockstep and their swings partly cancel: less
+      <Term k="Volatility">risk</Term>, the same <Term k="Expected return">expected return</Term>. That is the
+      free lunch. This page builds it from two assets up to Harry Markowitz's
+      <Term k="Efficient frontier">efficient frontier</Term>, the map of the best trade-offs diversification
+      makes possible, and then follows it to its limits.
     </p>
-    <div
-      class="intro-formula"
-      role="img"
-      aria-label="Portfolio variance equals w-one squared sigma-one squared plus w-two squared sigma-two squared plus two times w-one w-two rho sigma-one sigma-two"
-    >
-      <span class="intro-formula-eq">σ<sub>p</sub><sup>2</sup> = w<sub>1</sub><sup>2</sup>σ<sub>1</sub><sup>2</sup> + w<sub>2</sub><sup>2</sup>σ<sub>2</sub><sup>2</sup> + 2w<sub>1</sub>w<sub>2</sub> ρ σ<sub>1</sub>σ<sub>2</sub></span>
-      <span class="intro-formula-key">
-        <b>σ<sub>p</sub></b> portfolio risk · <b>w</b> each asset's weight ·
-        <b>σ</b> each asset's own risk · <b>ρ</b> their correlation — the term that
-        <em>shrinks</em> risk when they don't move together.
-      </span>
-    </div>
-  </section>
 
-  <section class="container wl-host">
-    <DiversificationModule client:load />
-  </section>
-
-  <section class="container">
-    <RegionNote kind="data">
-      The <strong>How top-heavy is the market?</strong> tab uses US data — the
-      S&amp;P 500's own constituents (CRSP). The lesson is universal: any
-      cap-weighted index, in any country, can be quietly dominated by a few
-      giants. The specific names are American.
-    </RegionNote>
-  </section>
-
-  <section class="container wl-explainer">
-    <div class="prose">
-      <h2>Waves: the pure idea</h2>
-      <ul>
+    <div class="ls-objectives" id="objectives">
+      <h2>By the end of this page you can</h2>
+      <ol>
         <li>
-          <strong>Each asset is a wave.</strong> Taller = more volatile; its
-          <strong>correlation</strong> sets its phase. At +1 the waves line up; at
-          −1 they're mirror images.
+          Explain why a mix's expected return is the average of its parts while its risk is less than the
+          average. <a href="#free-lunch">Part 1&nbsp;→</a>
         </li>
         <li>
-          <strong>The portfolio is their sum.</strong> The dashed lines show how
-          big the volatility would be if risk simply stacked; the gap down to the solid
-          wave is the risk that canceled away. Slide correlation toward −1 and the
-          portfolio flattens toward a straight line: near-perfect cancellation.
+          Predict how <Term k="Correlation">correlation</Term> bends the risk–return curve, from a straight line at
+          +1 to zero risk at −1. <a href="#free-lunch">Part 1&nbsp;→</a>
         </li>
-      </ul>
-
-      <h2>Shifting correlations: the catch</h2>
-      <ul>
-        <li>
-          <strong>Correlation isn't a constant.</strong> The single ρ in the
-          variance formula is an <em>average</em>. In the extremes, assets that
-          normally drift apart lurch into lockstep — correlation jumps toward +1
-          and the waves stop canceling.
+        <li class="ls-primary">
+          Read an efficient frontier: find the <Term k="Minimum-variance portfolio">minimum-variance portfolio</Term>,
+          spot an <Term k="Inefficient portfolio">inefficient</Term> one, and name the portfolios that beat it.
+          <span class="ls-badge">Key idea</span> <a href="#frontier">Part 2&nbsp;→</a>
         </li>
         <li>
-          <strong>It's not inherently good or bad.</strong> Watch the portfolio
-          wave, flat in calm markets, swell to full size inside the shaded
-          episodes — the joint move can be a rally or a sell-off, so the shading
-          stays neutral. The statistics are identical; only the down move hurts.
-          Diversification fades exactly when moves are largest, which is why the
-          tidy average oversells it.
-        </li>
-      </ul>
-
-      <h2>Messy reality</h2>
-      <ul>
-        <li>
-          <strong>Nothing cancels perfectly.</strong> With real, noisy returns the
-          theoretical benefit and what a given run actually delivers rarely match,
-          and there's no truly risk-free blend of risky assets.
+          Add a <Term k="Risk-free asset">safe asset</Term>: show why mixing T-bills with a risky portfolio traces a
+          straight line, and find the <Term k="Tangency portfolio">tangency portfolio</Term>, the risky mix whose line
+          beats every other. <a href="#safe-asset">Part 3&nbsp;→</a>
         </li>
         <li>
-          <strong>Assets sink together.</strong> The higher the correlation, the
-          more often every holding is down at once: exactly when diversification
-          helps least. That's why correlations, not just volatilities, drive
-          portfolio risk.
-        </li>
-      </ul>
-      <h2>Concentration: diversification in reverse</h2>
-      <ul>
-        <li>
-          <strong>"500 stocks" can mean a handful.</strong> A cap-weighted index
-          hands the biggest companies the biggest share, so when a few giants swell,
-          the top 10 names can make up a third or more of the whole. The
-          <strong>effective number of stocks</strong> (1 ÷ the sum of squared
-          weights) shows how few names you're really diversified across.
+          Explain why adding holdings shrinks risk to a floor rather than to zero, and why only that floor earns a
+          return. <a href="#how-many">Part 4&nbsp;→</a>
         </li>
         <li>
-          <strong>Concentration is a bet.</strong> Equal-weighting every stock and
-          cap-weighting the same 500 give very different rides: cap weight wins when
-          the giants lead, and lags when they don't. Owning the index is convenient,
-          but it isn't the same as owning 500 things equally.
+          Judge the limits: correlations that rise in crises, estimates that wobble, and indexes that concentrate.
+          <a href="#limits">Part 5&nbsp;→</a>
         </li>
-      </ul>
-      <p>
-        This is the core idea behind <strong>Modern Portfolio Theory</strong>,
-        introduced by Harry Markowitz in 1952: because correlations, not just
-        volatilities, drive a portfolio's risk, the <em>mix</em> of assets can be
-        engineered for a better risk-and-return trade-off. Formalized, that search
-        is called <strong>mean-variance optimization</strong>: using expected
-        returns, variances, and correlations to find the least-risk portfolio for a
-        given expected return. Both views here are simplified, and real returns have
-        fat tails the model can't capture. To see that optimization drawn as the
-        efficient frontier, with a full range of outcomes, continue to
-        <a href="/tools/portfolio">Portfolio, Allocation &amp; Bonds</a>.
-        Educational only, not financial advice.
+      </ol>
+      <p class="ls-essential">
+        Each part ends with a takeaway, and the page ends with a short <a href="#check">self-check</a>. Educational
+        only, not financial advice.
       </p>
     </div>
+  </section>
+
+  <section class="container ls-section ls-section--hero" id="free-lunch">
+    <div class="ls-section-head">
+      <p class="ls-kicker">Part 1 · Two assets</p>
+      <h2>The free lunch, in one picture</h2>
+      <p>
+        Every point on the curve is a mix of two real asset classes, plotted by risk across and expected return up.
+        If risk simply averaged, every mix would sit on the dashed straight line between them. It doesn't: the real
+        mixes bow to the left, toward less risk, and the shaded gap is risk removed for nothing. How far they bow
+        depends on one number, the correlation between the two.
+      </p>
+      <p>
+        Make a prediction in the cards below the chart before you touch a slider. Guessing first, then seeing, is
+        what makes the answer stick.
+      </p>
+    </div>
+    <TwoAssetFrontierLab client:load />
+    <p class="ls-takeaway">
+      <strong>Takeaway</strong> Expected return is always the weighted average of the parts. Risk is less than the
+      average whenever correlation is below +1, and that gap is the free lunch. Below the least-risk point, every mix
+      is beaten by one directly above it.
+    </p>
+  </section>
+
+  <section class="container ls-section" id="frontier">
+    <div class="ls-section-head">
+      <p class="ls-kicker">Part 2 · Many assets · The key idea</p>
+      <h2>The efficient frontier</h2>
+      <p>
+        Add a third asset and the curve becomes a whole region: the <Term k="Feasible set">feasible set</Term>,
+        every portfolio you could build. Its upper-left edge is the efficient frontier, the most expected return
+        available at each level of risk. Markowitz's 1952 insight, the start of
+        <Term k="Modern portfolio theory">modern portfolio theory</Term>, is that this edge is what matters: a
+        portfolio's worth depends on how its parts move together, not on how good each part looks alone. Finding
+        the edge is called <Term k="Mean-variance optimization">mean-variance optimization</Term>, and the curve
+        below is solved exactly, not sketched.
+      </p>
+      <p>
+        Your portfolio starts at 100% Treasuries. See what beats it, then try to push your dot above the curve.
+        Hover the curve to see what each point holds, then press and drag along it: your portfolio rides the
+        frontier, and the sliders and the map beneath follow.
+      </p>
+    </div>
+    <FrontierLab client:visible />
+    <p class="ls-takeaway">
+      <strong>Takeaway</strong> Only portfolios on the upper edge are worth holding. Anything inside it has a
+      frontier portfolio directly above (more return, same risk) and another directly to its left (same return,
+      less risk). Where on the frontier to sit is a question of how much risk you can live with, which the frontier
+      cannot answer on its own; Part 3 shows how a safe asset reshapes that question. The frontier's exact position
+      is an estimate, too.
+    </p>
+  </section>
+
+  <section class="container ls-section" id="safe-asset">
+    <div class="ls-section-head">
+      <p class="ls-kicker">Part 3 · Add a safe asset</p>
+      <h2>Treasury bills, and the steepest line</h2>
+      <p>
+        Every asset so far has risk, Treasuries included: a 10-year Treasury can't default, but its price swings
+        whenever interest rates move. A one-year <Term k="Treasury bill">Treasury bill</Term> held to maturity pays
+        exactly what it promised, in dollars. Finance treats it as the
+        <Term k="Risk-free asset">risk-free asset</Term>, and adding it to the menu changes the shape of the problem.
+      </p>
+      <p>
+        Mix T-bills with a risky portfolio and there are no swings to cancel, so the mixes fall on a straight line
+        from T-bills through that portfolio. Its slope is the portfolio's
+        <Term k="Sharpe ratio">Sharpe ratio</Term>: extra return per point of risk. Different risky mixes give
+        different lines, and you want the steepest one. Start with the guesses in the cards, then hunt for it
+        yourself.
+      </p>
+    </div>
+    <SafeAssetLab client:visible />
+    <p class="ls-takeaway">
+      <strong>Takeaway</strong> With a safe asset on the menu, the best risky mix is the one whose line from T-bills
+      is steepest, the tangency portfolio, and that line beats the curve everywhere but the point where they touch.
+      How much risk to take is then a separate choice: how much to keep in T-bills. In practice the tangency point is
+      a direction, not a recipe, because it moves with the expected-return estimates, the least certain inputs of all.
+    </p>
+    <p class="ls-next">
+      To pick a spot on the frontier and see a lifetime of outcomes, continue to
+      <a href="/tools/portfolio">Portfolio, Allocation &amp; Bonds</a>.
+    </p>
+  </section>
+
+  <section class="container ls-section" id="how-many">
+    <div class="ls-section-head">
+      <p class="ls-kicker">Part 4 · Many stocks</p>
+      <h2>How many is enough? Risk falls to a floor</h2>
+      <p>
+        The same arithmetic works inside a single asset class. Hold more stocks and their company-specific
+        surprises, the <Term k="Idiosyncratic risk">idiosyncratic risk</Term>, cancel out. What they all share,
+        the market's own rises and falls, does not. That shared part is
+        <Term k="Systematic risk">systematic risk</Term>, and it sets a floor no amount of stock-picking breaks
+        through. Watch the expected-return line while the risk curve falls: it never moves.
+      </p>
+    </div>
+    <StockCountLab client:visible />
+    <p class="ls-takeaway">
+      <strong>Takeaway</strong> Diversifying deletes only the risk nobody is paid to carry. The floor that remains,
+      market risk, is the risk that earns a premium, because someone has to hold it. That is the thesis in this
+      site's name: buy risk, but only the kind that pays.
+    </p>
+  </section>
+
+  <section class="container ls-section" id="limits">
+    <div class="ls-section-head">
+      <p class="ls-kicker">Part 5 · Go deeper</p>
+      <h2>Why it works, and where the free lunch runs out</h2>
+      <p>
+        The first view shows the mechanism another way: each asset as a wave, canceling when out of phase. The rest
+        are the limits. <strong>Correlations spike in crises</strong>: the single ρ in the formula is an average,
+        and in big moves assets lurch together. <strong>Real returns are noisy</strong>: cancellation is partial and
+        never perfectly risk-free. <strong>Indexes can be top-heavy</strong>: a
+        <Term k="Cap-weighted index">cap-weighted index</Term> can ride on a handful of giants, measured by its
+        <Term k="Effective number of stocks">effective number of stocks</Term>. And <strong>how an index
+        weights</strong> shows why a <Term k="Price-weighted index">price-weighted</Term> one distorts.
+      </p>
+    </div>
+    <DiversificationModule client:idle />
+    <RegionNote kind="data">
+      The <strong>Indexes can be top-heavy</strong> tab uses US data — the S&amp;P 500's own constituents (CRSP).
+      The lesson is universal: any cap-weighted index, in any country, can be quietly dominated by a few giants. The
+      specific names are American.
+    </RegionNote>
+    <p class="ls-takeaway">
+      <strong>Takeaway</strong> Diversification is free but not unlimited. Correlations rise when markets lurch,
+      the inputs are estimates with real error, and returns have <Term k="Fat tails">fat tails</Term> the bell
+      curve misses. None of that makes concentrating better. It makes the free lunch smaller than the tidy math
+      promises.
+    </p>
+  </section>
+
+  <section class="container ls-section" id="check">
+    <div class="ls-section-head">
+      <p class="ls-kicker">Check your understanding</p>
+      <h2>Eleven questions on the six objectives</h2>
+      <p>
+        Each question checks one of the objectives at the top of the page. Answer in any order; a miss links back to
+        the part that teaches it. Nothing is saved or sent anywhere.
+      </p>
+    </div>
+    <DiversificationQuiz client:visible />
   </section>
 
   <Sources tool="diversification" />
@@ -153,8 +236,12 @@ import "../../styles/simtool.css";
     font-size: var(--step-1);
     color: var(--color-text-soft);
     line-height: 1.5;
+    max-width: var(--measure);
   }
-  .wl-explainer {
-    margin-top: var(--space-lg);
+  .ls-next {
+    margin-top: var(--space-sm);
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+    color: var(--color-text-soft);
   }
 </style>

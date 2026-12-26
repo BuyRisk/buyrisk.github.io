@@ -339,6 +339,24 @@ reputation; polishing all ~50 labs equally has diminishing returns.
 Current baseline worth preserving: hand-rolled SVG = tiny bundles, no
 dependency churn. Add libraries per-flagship, not site-wide.
 
+**Update 2026-12-26: the flagship is diversification / MPT.** `/tools/diversification`
+was rebuilt as a backwards-designed lesson (six objectives, predict cards, an
+eleven-question self-check, hover definitions for every math term) with the
+efficient frontier as the primary objective, and it is now the model for other
+tools. Design, evidence map and a reusable checklist:
+`docs/backwards-design-diversification.md`. Still hand-rolled SVG, no new
+dependencies. Open threads:
+- **Tangency portfolio, fuller treatment** (Part 3 teaches it as "the steepest
+  line" now): borrowing past 100%, at the T-bill rate and then a realistic
+  higher rate; Sharpe ratio comparisons; tangency → market portfolio → CAPM
+  lab; resampled tangency points (they wobble far more than minimum variance).
+  The lab already takes an `ids` prop and draws the borrowing segment.
+- **Hover definitions in the five older tabs** (waves, correlation, noise,
+  concentration, weighting) and in StockCountLab, which they still lack.
+- **Predict cards for objectives 5 and 6**, which have quiz questions only.
+- **"How an index weights"** is the tab least tied to the objectives; consider
+  moving it to an index-investing page.
+
 ## Curriculum gaps — from the 2026-09-02 site audit
 
 Logged, not committed to. The audit swept the whole site against a beginner

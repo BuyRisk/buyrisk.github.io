@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 
 export interface ModuleTab {
   id: string;
@@ -18,16 +18,31 @@ export interface ModuleTab {
  * run animations or hold state in the background). One shared primitive keeps
  * every module's tab behavior and markup identical.
  *
- * Deep links: `#tab-id` selects that tab on load, and switching tabs updates
+ * Deep links: `#tab-id` selects that tab on load or on any later hash change
+ * (so in-page links work), and switching tabs updates
  * the hash — this is what lets a retired standalone page redirect into its
  * new home tab (see the redirects map in astro.config.mjs).
  */
 export default function ModuleTabs({ label, tabs }: { label?: string; tabs: ModuleTab[] }) {
   const [active, setActive] = useState(tabs[0].id);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const h = window.location.hash.slice(1);
-    if (h && tabs.some((t) => t.id === h)) setActive(h);
+    const follow = () => {
+      const h = window.location.hash.slice(1);
+      if (h && tabs.some((t) => t.id === h)) {
+        setActive(h);
+        // A tab id is not an element id, so the browser cannot scroll to it.
+        // Do it here, so a deep link lands on the module even when the module
+        // sits below other content (as on the diversification lesson page).
+        requestAnimationFrame(() => rootRef.current?.scrollIntoView({ block: "start" }));
+      }
+    };
+    follow();
+    // In-page links (`<a href="#correlation">`) change only the hash, which
+    // never remounts the island; listen so they open their tab too.
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -49,7 +64,7 @@ export default function ModuleTabs({ label, tabs }: { label?: string; tabs: Modu
   const LazyTab = lazies.get(current.id);
 
   return (
-    <div>
+    <div ref={rootRef} className="module-tabs-root">
       <div className="module-tabs">
         {label && <span className="wl-field-label">{label}</span>}
         <div className="wl-simmode wl-simmode--wrap" role="tablist" aria-label={label ?? "View"}>

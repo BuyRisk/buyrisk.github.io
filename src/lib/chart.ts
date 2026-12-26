@@ -41,3 +41,30 @@ export function stepPath<T>(pts: T[], x: (p: T, i: number) => number, y: (p: T, 
 export function gridValues(max: number, n = 4): number[] {
   return Array.from({ length: n }, (_, i) => (max / n) * (i + 1));
 }
+
+/**
+ * Round-number ticks from 0 up to the first tick at or past `max`, in steps of
+ * 1, 2, 2.5 or 5 times a power of ten. Use the last tick as the axis maximum so
+ * the top gridline is labeled.
+ */
+export function niceTicks(max: number, target = 5): number[] {
+  if (!(max > 0)) return [0, 1];
+  const raw = max / target;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw * 0.999)!;
+  const out: number[] = [];
+  for (let k = 0; ; k++) {
+    const v = Number((k * step).toFixed(10));
+    out.push(v);
+    if (v >= max - 1e-12) break;
+  }
+  return out;
+}
+
+/** Map a pointer event to SVG user coordinates (viewBox units). */
+export function svgPoint(svg: SVGSVGElement, clientX: number, clientY: number): { x: number; y: number } | null {
+  const ctm = svg.getScreenCTM();
+  if (!ctm) return null;
+  const p = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
+  return { x: p.x, y: p.y };
+}

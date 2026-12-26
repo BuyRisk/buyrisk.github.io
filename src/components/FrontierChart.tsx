@@ -12,6 +12,8 @@ type XY = { vol: number; mu: number };
 const paletteColor = (i: number) => `var(--pl-c${(i % 8) + 1})`;
 const pctLabel = (x: number) => `${(x * 100).toFixed(0)}%`;
 
+const round2 = (v: number) => Math.round(v * 100) / 100;
+
 export default function FrontierChart({
   cloud,
   frontier,
@@ -47,9 +49,11 @@ export default function FrontierChart({
   const minRet = Math.min(...rets, 0);
   const maxRet = Math.max(...rets, 0.01) * 1.08;
 
-  const x = (v: number) => pad.left + (v / maxVol) * (width - pad.left - pad.right);
+  // Snapped to 0.01px: the server (Node) and the browser can disagree in the
+  // last float digit, which React reports as a hydration mismatch.
+  const x = (v: number) => round2(pad.left + (v / maxVol) * (width - pad.left - pad.right));
   const y = (r: number) =>
-    height - pad.bottom - ((r - minRet) / (maxRet - minRet)) * (height - pad.top - pad.bottom);
+    round2(height - pad.bottom - ((r - minRet) / (maxRet - minRet)) * (height - pad.top - pad.bottom));
 
   const bestSharpe = Math.max(...cloud.map((p) => sharpe(p.mu, p.vol, rf)), 0.001);
   const frontierPath = frontier.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.vol)},${y(p.mu)}`).join(" ");
@@ -117,11 +121,13 @@ export default function FrontierChart({
       {cloud.map((p, i) => (
         <circle
           key={i}
-          cx={x(p.vol)}
-          cy={y(p.mu)}
+          // Rounded: server (Node) and browser Math can differ in the last
+          // digit, which React reports as a hydration mismatch.
+          cx={round2(x(p.vol))}
+          cy={round2(y(p.mu))}
           r={2}
           fill="var(--color-accent)"
-          opacity={0.12 + 0.55 * Math.max(0, sharpe(p.mu, p.vol, rf) / bestSharpe)}
+          opacity={round2(0.12 + 0.55 * Math.max(0, sharpe(p.mu, p.vol, rf) / bestSharpe))}
         />
       ))}
 
