@@ -77,7 +77,7 @@ extensions shipped.
    (CUSIP-8 join). Overlap(i,j)=Σmin(wᵢ,wⱼ). Findings: **median pairwise overlap 34%, max
    65%; S&P overlap 17–55%**. UI: fund dropdown → bar list vs the other 11 + pinned S&P row;
    copy: "one bet wearing two names", averaging managers = an expensive index fund. Only
-   names + summary stats ship (Thomson licence).
+   names + summary stats ship (Thomson license).
 
 Next candidates: front-load series once Front Loads.csv is re-pulled; the s34 13F data
 (institutional-ownership angles) and N-PORT once parsed; or polish-stack items below.
@@ -99,7 +99,7 @@ Next candidates: front-load series once Front Loads.csv is re-pulled; the s34 13
 Source: "CashFlow - 2023-2024-2025-2026.xls" (MMM forum Case Study Spreadsheet v26.11) —
 full 1040 engine w/ continuous tax formulas, all-state tax, AMT, 8606, SS benefit calc
 validated against SSA test cases, HDHP analysis, TGH-vs-Roth-conversion table. Keep the
-file as local reference only (informal forum licence; don't commit or port wholesale).
+file as local reference only (informal forum license; don't commit or port wholesale).
 
 | Idea | Borrowed concept | Why |
 |---|---|---|

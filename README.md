@@ -9,7 +9,7 @@ away. Company-specific risk can be shed for free by holding many companies, so
 markets pay no premium for it. The site teaches the durable, well-supported findings of finance
 (risk and return, compounding, diversification, fees, inflation, behavior) in
 plain language, paired with tools that let a reader manipulate the variables
-themselves. Everything is educational only — never personalised financial
+themselves. Everything is educational only — never personalized financial
 advice.
 
 ## Status

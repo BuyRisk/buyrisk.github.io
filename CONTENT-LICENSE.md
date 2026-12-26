@@ -1,4 +1,4 @@
-# Content licence
+# Content license
 
 The **written content** of Buy Risk — the prose, the curriculum, the
 explanations, the tool copy, the blog posts, and the way the material is
@@ -27,7 +27,7 @@ Copyright 2026 Buy Risk (https://buyrisk.org)
   terms.
 
 If you are a teacher using this with students, you are the audience this
-licence was chosen for. Please just use it, and we would genuinely like to
+license was chosen for. Please just use it, and we would genuinely like to
 hear about it: **buyriskHQ@gmail.com**.
 
 ## What this does not cover
