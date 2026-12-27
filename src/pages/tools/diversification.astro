@@ -22,8 +22,22 @@ import Term from "../../components/Term.astro";
 import NextTool from "../../components/NextTool.astro";
 import Sources from "../../components/Sources.astro";
 import RegionNote from "../../components/RegionNote.astro";
+import LessonPartNav, { type LessonPart } from "../../components/LessonPartNav.astro";
 import "../../styles/simtool.css";
 import "../../styles/lesson.css";
+
+// One tab per part. Ids are the section ids, so the objectives' "Part N →"
+// links and the quiz's "Revisit" links open the right tab. `also` lists hashes
+// that belong inside a tab: the Part 5 module's own sub-tabs (#waves,
+// #concentration, …), which old standalone pages redirect to.
+const PARTS: (LessonPart & { also?: string[] })[] = [
+  { id: "free-lunch", tab: "Two assets", kicker: "Part 1" },
+  { id: "frontier", tab: "The frontier", kicker: "Part 2" },
+  { id: "safe-asset", tab: "A safe asset", kicker: "Part 3" },
+  { id: "how-many", tab: "How many stocks", kicker: "Part 4" },
+  { id: "limits", tab: "Limits", kicker: "Part 5", also: ["waves", "correlation", "noise", "concentration", "weighting"] },
+  { id: "check", tab: "Self-check", kicker: "Check" },
+];
 ---
 
 <BaseLayout
@@ -73,13 +87,33 @@ import "../../styles/lesson.css";
         </li>
       </ol>
       <p class="ls-essential">
-        Each part ends with a takeaway, and the page ends with a short <a href="#check">self-check</a>. Educational
-        only, not financial advice.
+        Each part is a tab below and ends with a takeaway; the last tab is a short <a href="#check">self-check</a>.
+        Educational only, not financial advice.
       </p>
     </div>
   </section>
 
-  <section class="container ls-section ls-section--hero" id="free-lunch">
+  <div class="ls-lesson" data-lesson>
+  <div class="container ls-tabs-bar" data-lesson-bar>
+    <div class="ls-tabs" role="tablist" aria-label="Lesson parts">
+      {PARTS.map((p, i) => (
+        <a
+          class="ls-tab"
+          role="tab"
+          href={`#${p.id}`}
+          id={`tab-${p.id}`}
+          aria-controls={p.id}
+          aria-selected={i === 0 ? "true" : "false"}
+          data-tab={p.id}
+        >
+          {p.kicker === "Check" ? "" : <span class="ls-tab-num">{i + 1}</span>}
+          {p.tab}
+        </a>
+      ))}
+    </div>
+  </div>
+
+  <section class="container ls-section ls-panel ls-section--hero" id="free-lunch" role="tabpanel" aria-labelledby="tab-free-lunch">
     <div class="ls-section-head">
       <p class="ls-kicker">Part 1 · Two assets</p>
       <h2>The free lunch, in one picture</h2>
@@ -100,9 +134,10 @@ import "../../styles/lesson.css";
       average whenever correlation is below +1, and that gap is the free lunch. Below the least-risk point, every mix
       is beaten by one directly above it.
     </p>
+    <LessonPartNav parts={PARTS} index={0} />
   </section>
 
-  <section class="container ls-section" id="frontier">
+  <section class="container ls-section ls-panel" id="frontier" role="tabpanel" aria-labelledby="tab-frontier">
     <div class="ls-section-head">
       <p class="ls-kicker">Part 2 · Many assets · The key idea</p>
       <h2>The efficient frontier</h2>
@@ -129,9 +164,10 @@ import "../../styles/lesson.css";
       cannot answer on its own; Part 3 shows how a safe asset reshapes that question. The frontier's exact position
       is an estimate, too.
     </p>
+    <LessonPartNav parts={PARTS} index={1} />
   </section>
 
-  <section class="container ls-section" id="safe-asset">
+  <section class="container ls-section ls-panel" id="safe-asset" role="tabpanel" aria-labelledby="tab-safe-asset">
     <div class="ls-section-head">
       <p class="ls-kicker">Part 3 · Add a safe asset</p>
       <h2>Treasury bills, and the steepest line</h2>
@@ -160,9 +196,10 @@ import "../../styles/lesson.css";
       To pick a spot on the frontier and see a lifetime of outcomes, continue to
       <a href="/tools/portfolio">Portfolio, Allocation &amp; Bonds</a>.
     </p>
+    <LessonPartNav parts={PARTS} index={2} />
   </section>
 
-  <section class="container ls-section" id="how-many">
+  <section class="container ls-section ls-panel" id="how-many" role="tabpanel" aria-labelledby="tab-how-many">
     <div class="ls-section-head">
       <p class="ls-kicker">Part 4 · Many stocks</p>
       <h2>How many is enough? Risk falls to a floor</h2>
@@ -180,9 +217,10 @@ import "../../styles/lesson.css";
       market risk, is the risk that earns a premium, because someone has to hold it. That is the thesis in this
       site's name: buy risk, but only the kind that pays.
     </p>
+    <LessonPartNav parts={PARTS} index={3} />
   </section>
 
-  <section class="container ls-section" id="limits">
+  <section class="container ls-section ls-panel" id="limits" role="tabpanel" aria-labelledby="tab-limits" data-also={PARTS[4].also!.join(" ")}>
     <div class="ls-section-head">
       <p class="ls-kicker">Part 5 · Go deeper</p>
       <h2>Why it works, and where the free lunch runs out</h2>
@@ -208,9 +246,10 @@ import "../../styles/lesson.css";
       curve misses. None of that makes concentrating better. It makes the free lunch smaller than the tidy math
       promises.
     </p>
+    <LessonPartNav parts={PARTS} index={4} />
   </section>
 
-  <section class="container ls-section" id="check">
+  <section class="container ls-section ls-panel" id="check" role="tabpanel" aria-labelledby="tab-check">
     <div class="ls-section-head">
       <p class="ls-kicker">Check your understanding</p>
       <h2>Eleven questions on the six objectives</h2>
@@ -220,7 +259,72 @@ import "../../styles/lesson.css";
       </p>
     </div>
     <DiversificationQuiz client:visible />
+    <LessonPartNav parts={PARTS} index={5} />
   </section>
+  </div>
+
+  <!--
+    Lesson tabs. Inline and placed right after the panels so it runs before
+    first paint: no flash of the whole page. Without JavaScript nothing is
+    hidden and the parts read top to bottom, with the hash links as anchors.
+    Hidden panels also defer their islands, since client:visible waits.
+  -->
+  <script is:inline>
+    (() => {
+      const root = document.querySelector("[data-lesson]");
+      if (!root) return;
+      const tabs = Array.from(root.querySelectorAll("[data-tab]"));
+      const panels = Array.from(root.querySelectorAll(".ls-panel"));
+      root.classList.add("is-tabbed");
+
+      // The panel a hash belongs to: its own id, or one listed in data-also.
+      const owner = (hash) => {
+        const h = decodeURIComponent((hash || "").replace(/^#/, ""));
+        if (!h) return null;
+        return panels.find((p) => p.id === h || (p.dataset.also || "").split(" ").includes(h)) || null;
+      };
+
+      const show = (panel, scroll) => {
+        panels.forEach((p) => (p.hidden = p !== panel));
+        tabs.forEach((t) => {
+          const on = t.dataset.tab === panel.id;
+          t.setAttribute("aria-selected", on ? "true" : "false");
+          t.tabIndex = on ? 0 : -1;
+          // On a narrow screen the strip scrolls sideways: keep the active tab
+          // in it, without moving the page itself.
+          if (on && t.parentElement.scrollWidth > t.parentElement.clientWidth) {
+            t.parentElement.scrollLeft = t.offsetLeft - t.parentElement.offsetLeft - 16;
+          }
+        });
+        // Start the part at its top (below the sticky bars) unless the reader
+        // is already looking at the top of the lesson.
+        if (scroll) {
+          const top = root.getBoundingClientRect().top;
+          if (top < 0 || top > window.innerHeight * 0.5) root.scrollIntoView({ block: "start" });
+        }
+      };
+
+      show(owner(location.hash) || panels[0], !!owner(location.hash));
+
+      // Tabs are links, so a click changes the hash; so do the objectives'
+      // "Part N" links and the quiz's "Revisit" links.
+      window.addEventListener("hashchange", () => {
+        const p = owner(location.hash);
+        if (p) show(p, true);
+      });
+
+      // Arrow keys move between tabs, as in any tablist.
+      root.querySelector("[role=tablist]").addEventListener("keydown", (e) => {
+        const i = tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
+        const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const next = tabs[(i + step + tabs.length) % tabs.length];
+        next.focus();
+        next.click();
+      });
+    })();
+  </script>
 
   <Sources tool="diversification" />
 

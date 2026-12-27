@@ -1,0 +1,27 @@
+---
+/**
+ * Previous / next links at the foot of a lesson tab. Plain hash links: the
+ * lesson-tabs script in the page turns a hash change into a tab change, so
+ * these also work as ordinary in-page anchors when JavaScript is off.
+ */
+export interface LessonPart {
+  id: string;
+  /** Short label for the tab bar, e.g. "Two assets". */
+  tab: string;
+  /** "Part 1", or "Self-check" for the last tab. */
+  kicker: string;
+}
+
+interface Props {
+  parts: LessonPart[];
+  index: number;
+}
+
+const { parts, index } = Astro.props;
+const prev = parts[index - 1];
+const next = parts[index + 1];
+---
+<nav class="ls-partnav" aria-label="Lesson parts">
+  {prev ? <a class="ls-partnav-prev" href={`#${prev.id}`}>← {prev.kicker}: {prev.tab}</a> : <span />}
+  {next && <a class="ls-partnav-next" href={`#${next.id}`}>{next.kicker}: {next.tab} →</a>}
+</nav>

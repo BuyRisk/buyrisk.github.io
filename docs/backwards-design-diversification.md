@@ -153,9 +153,15 @@ A checklist for turning any tool page into a lesson like this one.
 2. **Map evidence before building anything.** For each objective, name a
    predict card, a quiz question, or a performance task in a lab. An objective
    with no evidence is either cut or gets a check.
-3. **One part per objective (or pair).** Each part: kicker (`Part N · …`),
-   heading, two short paragraphs, the lab, a takeaway. Link each objective in
-   the header to its part.
+3. **One part per objective (or pair), one tab per part.** Each part: kicker
+   (`Part N · …`), heading, two short paragraphs, the lab, a takeaway, and
+   `LessonPartNav` (previous / next) at its foot. The objectives and the
+   intro stay above the tabs; the parts go in a `data-lesson` wrapper with the
+   tab bar and the small inline tabs script (copy it from the diversification
+   page). Stacked on one page, six labs ran to roughly 14,000 pixels, which
+   read as a wall. Tabs are hash links, so each objective in the header links
+   to its part, and a hash that belongs inside a part (a sub-tab id) goes in
+   that panel's `data-also`.
 4. **Predict before reveal.** Use `PredictCard`. The card drives the chart via
    `onReveal`; the parent owns the animation, and animations respect
    `prefers-reduced-motion`.

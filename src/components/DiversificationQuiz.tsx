@@ -302,7 +302,7 @@ export default function DiversificationQuiz() {
                   <p className="ls-predict-explain">{q.explain}</p>
                   {!isRight && (
                     <a className="ls-quiz-review" href={q.review.href}>
-                      Revisit: {q.review.label} ↑
+                      Revisit: {q.review.label} →
                     </a>
                   )}
                 </div>
