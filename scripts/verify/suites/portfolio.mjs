@@ -577,56 +577,45 @@ suite("portfolio", async (t) => {
   const lamT = TR.weights.reduce((s, w, i) => s + w * ex[i], 0) / TR.weights.reduce((s, w, i) => s + w * g[i], 0);
   t.every("held assets satisfy e_i = λ(Σw)_i", TR.weights.map((w, i) => [w, i]).filter(([w]) => w > 1e-7), ([, i]) => Math.abs(ex[i] - lamT * g[i]) < 1e-9);
   t.every("unheld assets satisfy e_i ≤ λ(Σw)_i", TR.weights.map((w, i) => [w, i]).filter(([w]) => w <= 1e-7), ([, i]) => ex[i] <= lamT * g[i] + 1e-9);
-  t.group("if correlations rose (the Part 5 recap's what-if)");
-  // statsFor(ids, s) moves every correlation the fraction s of the way to +1.
-  // Each check below follows from the model, not from the code.
-  const FA = await load("src/data/frontier-assets.ts");
-  const rIds = ["us-stocks", "treasuries", "gold"];
-  const corrOf = (cov, i, j) => cov[i][j] / Math.sqrt(cov[i][i] * cov[j][j]);
-  const half = FA.statsFor(rIds, 0.5);
-  t.every("at s = 0.5 every correlation is halfway to +1, (ρ + 1) / 2", [[0, 1], [0, 2], [1, 2]], ([i, j]) =>
-    Math.abs(corrOf(half.cov, i, j) - (FA.histCorr(rIds[i], rIds[j]) + 1) / 2) < 1e-12);
-  t.ok("means and volatilities are untouched", half.mus.every((m, i) => m === FA.FRONTIER_ASSETS[rIds[i]].mu) &&
-    half.sigmas.every((v, i) => Math.abs(Math.sqrt(half.cov[i][i]) - v) < 1e-12));
-  t.ok("s outside [0, 1] is clamped", FA.statsFor(rIds, 2).cov[0][1] === FA.statsFor(rIds, 1).cov[0][1] &&
-    FA.statsFor(rIds, -1).cov[0][1] === FA.statsFor(rIds, 0).cov[0][1]);
-  // At exactly s = 1 the matrix is singular and only one-asset portfolios
-  // solve, so the recap stops at 0.99 (its MAX_S) and so does this grid.
-  const grid = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99];
-  // (1−s)C + sJ mixes two valid correlation matrices, so it stays positive
-  // semidefinite; strictly definite below s = 1, where Cholesky must succeed.
-  // The library's cholesky floors a non-positive pivot instead of failing, so
-  // the test is that L·Lᵀ rebuilds the matrix: a floored pivot would not.
-  t.every("the blended covariance stays positive definite for s < 1 (L·Lᵀ rebuilds it)", grid, (v) => {
-    const C = FA.statsFor(rIds, v).cov;
-    const L = P.cholesky(C);
-    return C.every((row, i) => row.every((c, j) => Math.abs(L[i].reduce((acc, l, k) => acc + l * L[j][k], 0) - c) < 1e-12));
-  });
-  // For any long-only w, σ²(w; s) = (1−s)·wᵀΣw + s·(wᵀσ)², and (wᵀσ)² ≥ wᵀΣw
-  // because no correlation exceeds 1. So every portfolio's risk rises with s,
-  // and so must the minimum risk and fall the best return at a fixed risk.
-  const curves = grid.map((v) => {
-    const st = FA.statsFor(rIds, v);
-    const Fv = P.exactFrontier(st.mus, st.cov, 40);
-    return { mv: Fv.minVar, at12: P.efficientAtVol(st.mus, st.cov, 0.12, Fv.minVar) };
-  });
-  t.every("least reachable risk never falls as correlations rise", curves.slice(1), (c, k) => c.mv.vol >= curves[k].mv.vol - 1e-12);
-  t.every("best return at 12% risk never rises as correlations rise", curves.slice(1), (c, k) => c.at12.mu <= curves[k].at12.mu + 1e-9);
-  // At s = 1 a long-only portfolio's risk is the weighted average of its
-  // assets' risks, so nothing is safer than the least volatile asset alone.
-  const tIdx = rIds.indexOf("treasuries");
-  const st1 = FA.statsFor(rIds, 1);
-  const mv1 = P.minVariancePortfolio(st1.mus, st1.cov, null);
-  t.near("at s = 1 the least-risk portfolio is the least volatile asset, alone", mv1.weights[tIdx], 1, 1e-9);
-  t.near("…with exactly that asset's volatility", mv1.vol, FA.FRONTIER_ASSETS.treasuries.sigma, 1e-9);
-  // …and the efficient set closes in on the straight chord from Treasuries to
-  // stocks (gold sits below it). At 12% risk the chord's return is read off
-  // the line between the two points. At s = 0.99 the curve's remaining bow is
-  // about w(1−w)σ₁σ₂(1−ρ')/σ in risk, under 0.1 point here, so it must sit
-  // above the chord by less than that, and above it, never below.
-  const [st0, tr0] = [FA.FRONTIER_ASSETS["us-stocks"], FA.FRONTIER_ASSETS.treasuries];
-  const chord = tr0.mu + ((0.12 - tr0.sigma) / (st0.sigma - tr0.sigma)) * (st0.mu - tr0.mu);
-  const gap99 = curves[curves.length - 1].at12.mu - chord;
-  t.ok("at s = 0.99, return at 12% risk is within 0.1 point above the Treasuries–stocks chord", gap99 >= -1e-12 && gap99 < 0.001);
-  t.every("…and the gap over the chord shrinks as correlations rise", curves.slice(1), (c, k) => c.at12.mu - chord <= curves[k].at12.mu - chord + 1e-9);
+  t.group("correlation by decade (Part 5, step 1)");
+  const Drift = await load("src/components/CorrelationDriftLab.tsx");
+  // Pearson against cases worked by hand. For x = 1,2,3,4 and y = 1,3,2,4 the
+  // deviations are ±1.5, ±0.5: cross-products sum to 4, each variance sum is 5.
+  t.near("pearson: a perfect line is +1", Drift.pearson([1, 2, 3], [2, 4, 6]), 1, 1e-12);
+  t.near("pearson: a perfect reversal is −1", Drift.pearson([1, 2, 3], [3, 2, 1]), -1, 1e-12);
+  t.near("pearson: hand case 4/5 = 0.8", Drift.pearson([1, 2, 3, 4], [1, 3, 2, 4]), 0.8, 1e-12);
+  // Fisher's range in closed form: for r = 0 and n = 10 it is ±tanh(1.96/√7).
+  const fr = Drift.fisherRange(0, 10);
+  t.near("Fisher range, r = 0, n = 10: lower end −tanh(1.96/√7) = −0.6297", fr[0], -0.6297, 1e-4);
+  t.near("…and symmetric", fr[1], -fr[0], 1e-12);
+  t.ok("…and narrower with more data", Drift.fisherRange(0, 98)[1] < fr[1]);
+
+  const { historicalReturns: HR } = await data("historical-returns");
+  const dec = Drift.decadeCorrelations(HR.series);
+  t.eq("decades shown: the 1930s through the 2020s", dec.map((d) => d.label).join(" "), "1930s 1940s 1950s 1960s 1970s 1980s 1990s 2000s 2010s 2020s");
+  t.every("each complete decade has ten years", dec.slice(0, -1), (d) => d.n === 10);
+  t.eq("the last decade runs from 2020 to the data's final year", dec[dec.length - 1].n, HR.span[1] - 2019);
+  t.every("every range contains its estimate and stays inside (−1, 1)", dec, (d) => d.range[0] < d.rho && d.rho < d.range[1] && d.range[0] > -1 && d.range[1] < 1);
+  // Two reducers, one source: the full-record correlation from the annual
+  // series must match the asset-statistics dataset, reduced separately.
+  const { assetStats: AS } = await data("asset-stats");
+  const full = Drift.pearson(HR.series.map((y) => y.stocks), HR.series.map((y) => y.tbonds));
+  t.near("full-record correlation matches the asset-statistics dataset", full, AS.correlation["us-stocks"].treasuries, 0.001);
+  // The quiz says the decade swing is wider than any decade's error range.
+  const lowD = dec.reduce((a, b) => (b.rho < a.rho ? b : a));
+  const highD = dec.reduce((a, b) => (b.rho > a.rho ? b : a));
+  t.ok("lowest and highest decades' ranges do not overlap (the quiz's claim)", lowD.range[1] < highD.range[0]);
+
+  // The crash years, against figures Damodaran publishes: 2008 stocks −36.55%,
+  // T-bonds +20.10%; 2022 stocks −18.04%, T-bonds −17.83%.
+  const drops = Drift.stockDrops(HR.series);
+  const y08 = drops.find((y) => y.year === 2008);
+  const y22 = drops.find((y) => y.year === 2022);
+  t.near("2008 is a big-drop year: stocks −36.55%", y08?.stocks, -0.3655, 0.0005);
+  t.near("…while Treasuries gained 20.10%", y08?.tbonds, 0.201, 0.0005);
+  t.near("2022: stocks −18.04%", y22?.stocks, -0.1804, 0.0005);
+  t.near("…and Treasuries fell with them, −17.83%", y22?.tbonds, -0.1783, 0.0005);
+  const worstStock = drops.reduce((p, q) => (q.stocks < p.stocks ? q : p));
+  t.eq("the deepest drop flagged is 1931, the worst year in the record", worstStock.year, 1931);
+  t.near("…at Damodaran's published −43.84%", worstStock.stocks, -0.4384, 0.0005);
 });

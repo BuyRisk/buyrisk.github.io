@@ -114,6 +114,15 @@ export const STUDIES: Record<string, Study> = {
     category: "Portfolio theory",
     note: "Out of sample, none of 14 optimized strategies reliably beat simply splitting money equally, because estimation error ate their in-sample edge.",
   },
+  campbellSunderamViceira2017: {
+    authors: "Campbell, J. Y., Sunderam, A., & Viceira, L. M.",
+    year: 2017,
+    title: "Inflation Bets or Deflation Hedges? The Changing Risks of Nominal Bonds",
+    venue: "Critical Finance Review 6(2): 263–301",
+    kind: "paper",
+    category: "Diversification & return concentration",
+    note: "The stock–bond correlation is not a constant: it was positive when inflation drove markets and turned negative once deflation and recession became the bigger fear, which is when Treasuries hedge stocks.",
+  },
   longinSolnik2001: {
     authors: "Longin, F., & Solnik, B.",
     year: 2001,
@@ -885,7 +894,7 @@ export const TOOL_SOURCES: Record<string, ToolSources> = {
   },
   diversification: {
     method:
-      "Real data where the lesson makes a claim about the world, deliberate simulation where it shows a mechanism. The three frontier labs use average annual nominal returns, volatilities and correlations for six US asset classes, 1928–present (Damodaran), and solve the long-only efficient frontier exactly in your browser; the safe-asset lab treats T-bills as riskless at their average return and solves the long-only tangency portfolio exactly; the alternate histories redraw it from simulated samples as long as the real record, drawn from the same statistics. The stock-count floor uses CRSP US common stocks, and the top-heavy tab uses S&P 500 constituent weights from CRSP. The waves, shifting-correlation and noisy-returns tabs generate synthetic series so the mechanism is visible without real-world noise, and the index-weighting tab is an invented five-stock market. Every frontier formula is checked against closed forms and optimality conditions on the /verified page.",
+      "Real data where the lesson makes a claim about the world, deliberate simulation where it shows a mechanism. The three frontier labs use average annual nominal returns, volatilities and correlations for six US asset classes, 1928–present (Damodaran), and solve the long-only efficient frontier exactly in your browser; the safe-asset lab treats T-bills as riskless at their average return and solves the long-only tangency portfolio exactly; the alternate histories redraw it from simulated samples as long as the real record, drawn from the same statistics. The decade view splits the real annual stock and 10-year Treasury returns by decade (Damodaran), with a 95% range for each decade's correlation. The stock-count floor uses CRSP US common stocks, and the top-heavy view uses S&P 500 constituent weights from CRSP. The waves, shifting-correlation and noisy-returns views generate synthetic series so the mechanism is visible without real-world noise, and the index-weighting view is an invented five-stock market. Every frontier formula is checked against closed forms and optimality conditions on the /verified page.",
     studies: [
       "markowitz1952",
       "tobin1958",
@@ -897,6 +906,7 @@ export const TOOL_SOURCES: Record<string, ToolSources> = {
       "chopraZiemba1993",
       "demiguelGarlappiUppal2009",
       "longinSolnik2001",
+      "campbellSunderamViceira2017",
       "samuelson1965",
     ],
     datasets: ["damodaran", "crsp", "crspSp500"],

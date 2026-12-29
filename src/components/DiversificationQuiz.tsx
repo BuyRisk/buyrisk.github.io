@@ -1,7 +1,9 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { axisText, captionText, linePath, niceTicks } from "../lib/chart";
 import { efficientAtVol, exactFrontier, portfolioReturn, portfolioVol, twoAssetPoint } from "../lib/portfolio";
-import { FRONTIER_ASSETS, FRONTIER_YEARS, statsFor, type FrontierId } from "../data/frontier-assets";
+import { FRONTIER_ASSETS, FRONTIER_SPAN, FRONTIER_YEARS, statsFor, type FrontierId } from "../data/frontier-assets";
+import { historicalReturns } from "../data/generated/historical-returns";
+import { decadeCorrelations, fmtRho, stockDrops } from "./CorrelationDriftLab";
 
 /**
  * Check your understanding: the summative half of the lesson's evidence
@@ -27,6 +29,12 @@ type Question = {
 
 const pct = (x: number, dp = 1) => `${(x * 100).toFixed(dp)}%`;
 const FIG_IDS: FrontierId[] = ["us-stocks", "treasuries", "gold"];
+// Objective 6 figures, computed from the annual returns rather than typed.
+const DECADES = decadeCorrelations(historicalReturns.series);
+const LOW = DECADES.reduce((a, b) => (b.rho < a.rho ? b : a));
+const HIGH = DECADES.reduce((a, b) => (b.rho > a.rho ? b : a));
+const DROPS = stockDrops(historicalReturns.series);
+const BOND_LOSSES = DROPS.filter((y) => y.tbonds < 0).length;
 
 export default function DiversificationQuiz() {
   // The figure: a real frontier and four lettered real portfolios.
@@ -233,9 +241,32 @@ export default function DiversificationQuiz() {
       ),
     },
     {
+      id: "drift",
+      objective: "Objective 6",
+      review: { href: "#drift", label: "The curve keeps changing" },
+      prompt: (
+        <>
+          A frontier built on {FRONTIER_SPAN} averages uses one correlation for stocks and Treasuries, close to zero.
+          What does that number hide?
+        </>
+      ),
+      options: [
+        { label: "Nothing much: the correlation has always been near zero", correct: false },
+        { label: "Decades that differed widely, so the real curve has bowed far more in some and far less in others", correct: true },
+        { label: "Only measurement error: the true correlation is fixed", correct: false },
+      ],
+      explain: (
+        <>
+          Decade by decade it ranged from {fmtRho(LOW.rho)} in the {LOW.label} to {fmtRho(HIGH.rho)} in the{" "}
+          {HIGH.label}. Ten years of data make each figure rough, but no range of error spans that gap. The long-run
+          frontier is an average shape: a fair guide to the idea, not a promise about the next decade.
+        </>
+      ),
+    },
+    {
       id: "crisis",
       objective: "Objective 6",
-      review: { href: "#correlation", label: "Correlations spike in crises" },
+      review: { href: "#correlation", label: "Timing can jump" },
       prompt: <>In a market crash, what tends to happen to the correlations between stocks?</>,
       options: [
         { label: "They fall, so diversification works best in a crisis", correct: false },
@@ -246,6 +277,8 @@ export default function DiversificationQuiz() {
         <>
           They rise. In big moves, assets that normally drift apart lurch together, and the cancellation fades exactly
           when it would matter most. Diversification still helps, just less than the calm-market average suggests.
+          Safe government bonds have often been the exception: of the {DROPS.length} years US stocks fell more than
+          10%, Treasuries lost money in {BOND_LOSSES}.
         </>
       ),
     },

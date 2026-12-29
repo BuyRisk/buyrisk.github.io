@@ -10,6 +10,9 @@ export interface ModuleTab {
    *  opened, which keeps a module page's initial bundle to its default tab.
    *  Safe because non-default tabs can only activate client-side. */
   load?: () => Promise<{ default: ComponentType }>;
+  /** A sentence or two above the tab's content, framing why it comes here.
+   *  Used by step-by-step modules, where each step answers the last. */
+  intro?: ReactNode;
 }
 
 /**
@@ -22,8 +25,20 @@ export interface ModuleTab {
  * (so in-page links work), and switching tabs updates
  * the hash — this is what lets a retired standalone page redirect into its
  * new home tab (see the redirects map in astro.config.mjs).
+ *
+ * `steps` turns the switcher into an ordered sequence: tabs are numbered, and
+ * each ends with a "Next" button to the following one. Use it when the tabs
+ * are a storyline rather than a menu, as in the diversification lesson.
  */
-export default function ModuleTabs({ label, tabs }: { label?: string; tabs: ModuleTab[] }) {
+export default function ModuleTabs({
+  label,
+  tabs,
+  steps = false,
+}: {
+  label?: string;
+  tabs: ModuleTab[];
+  steps?: boolean;
+}) {
   const [active, setActive] = useState(tabs[0].id);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -62,9 +77,16 @@ export default function ModuleTabs({ label, tabs }: { label?: string; tabs: Modu
 
   const current = tabs.find((t) => t.id === active) ?? tabs[0];
   const LazyTab = lazies.get(current.id);
+  const index = tabs.indexOf(current);
+  const next = steps ? tabs[index + 1] : undefined;
+  const goNext = () => {
+    if (!next) return;
+    select(next.id);
+    requestAnimationFrame(() => rootRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }));
+  };
 
   return (
-    <div ref={rootRef} className="module-tabs-root">
+    <div ref={rootRef} className={`module-tabs-root${steps ? " module-tabs-root--steps" : ""}`}>
       <div className="module-tabs">
         {label && <span className="wl-field-label">{label}</span>}
         <div className="wl-simmode wl-simmode--wrap" role="tablist" aria-label={label ?? "View"}>
@@ -77,11 +99,13 @@ export default function ModuleTabs({ label, tabs }: { label?: string; tabs: Modu
               className={active === t.id ? "active" : ""}
               onClick={() => select(t.id)}
             >
+              {steps && <span className="module-step-num">{tabs.indexOf(t) + 1}</span>}
               {t.label}
             </button>
           ))}
         </div>
       </div>
+      {current.intro && <p className="module-step-intro">{current.intro}</p>}
       {current.render ? (
         current.render()
       ) : LazyTab ? (
@@ -89,6 +113,13 @@ export default function ModuleTabs({ label, tabs }: { label?: string; tabs: Modu
           <LazyTab />
         </Suspense>
       ) : null}
+      {next && (
+        <div className="module-step-next">
+          <button type="button" className="wl-btn" onClick={goNext}>
+            Next: {next.label}&nbsp;→
+          </button>
+        </div>
+      )}
     </div>
   );
 }

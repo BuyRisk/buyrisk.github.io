@@ -537,8 +537,8 @@ export default function WaveformLab() {
 
         <p className="wl-note">
           An idealized model: perfectly smooth, repeating waves. Real returns are
-          noisy and never cancel this cleanly. That's
-          <a href="/tools/randomness"> Part 2</a>. Correlation sets each wave's
+          noisy and never cancel this cleanly; step 4,
+          <a href="#noise">It's never clean</a>, shows how. Correlation sets each wave's
           phase; amplitude is its volatility.
         </p>
       </div>

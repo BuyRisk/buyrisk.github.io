@@ -38,8 +38,8 @@ anyone choosing a portfolio should be on.
 | 2 | Predict how correlation bends the risk–return curve, from a straight line at +1 to zero risk at −1. | 1 |
 | 3 | **Read an efficient frontier**: find the minimum-variance portfolio, spot an inefficient one, and name the portfolios that beat it. *Primary objective.* | 2 |
 | 4 | Add a safe asset: show why mixing T-bills with a risky portfolio traces a straight line, and find the tangency portfolio, the risky mix whose line beats every other. | 3 |
-| 5 | Explain why adding holdings shrinks risk to a floor rather than to zero, and why only that floor earns a return. | 4 |
-| 6 | Judge the limits: correlations that rise in crises, estimates that wobble, and indexes that concentrate. | 5 |
+| 5 | Explain why adding holdings shrinks risk to a floor rather than to zero, why only that floor earns a return, and why a 500-stock index can be far less diversified than its count. | 4 |
+| 6 | Judge the limits: correlations that drift from decade to decade and jump in sell-offs, estimates that wobble, and returns that never cancel cleanly. | 5 |
 
 Objective 3 is the primary one, marked on the page with a "Key idea" badge.
 The frontier is the lesson's central picture, so it gets its own part, the
@@ -62,12 +62,12 @@ part that teaches it. Nothing is stored or sent.
 | 2 | Part 1, cards 2 and 3: ρ → +1 straightens the curve; ρ → −1 reaches zero risk | `rho` | Correlation slider; "compare ρ = −1, 0, +1" ghost curves |
 | 3 | Part 1, card 1 (100% Treasuries is inefficient) | `minvar`, `dominated`, `lower` (chart-reading, real portfolios) | Frontier lab: start at 100% Treasuries, follow the arrows up and left, drag along the frontier, fail to push the dot above it |
 | 4 | Part 3, cards 1 to 3: 50/50 with T-bills halves risk exactly; pair T-bills with the steepest line; separation | `straight`, `tangency` | Safe-asset lab: drag the risky mix until no curve pokes above the line |
-| 5 | (none: the stock-count lab is shared with /tools/stock-picking) | `floor`, `paid` | Stock-count slider: risk falls to the floor, expected return never moves |
-| 6 | (none) | `estimates`, `crisis` | "How sure are we?" resampled frontiers; the five tabs in Part 5 |
+| 5 | (none: the stock-count lab is shared with /tools/stock-picking) | `floor`, `paid` | Stock-count slider: risk falls to the floor, expected return never moves; the effective number of stocks in the S&P 500 over time |
+| 6 | Part 5, step 1: the century's near-zero stock–Treasury correlation, decade by decade | `drift`, `estimates`, `crisis` | Play the decades and watch the curve bow and straighten; "How sure are we?" resampled frontiers in Part 2 |
 
-**Gaps worth closing later:** objectives 5 and 6 have no predict card. The
-stock-count lab is shared with another page, so a card belongs on this page
-around it rather than inside it.
+**Gap worth closing later:** objective 5 has no predict card. The stock-count
+lab is shared with another page, so a card belongs on this page around it
+rather than inside it.
 
 ---
 
@@ -87,22 +87,33 @@ Concrete before abstract, two assets before many, one idea per part.
    asset; straight lines instead of curves; the hunt for the steepest line,
    which is the tangency portfolio and the capital market line; Tobin's
    separation in one card.
-4. **Part 4 · Many stocks** (`StockCountLab`). The same arithmetic inside one
-   asset class: risk falls to the systematic floor, and only that floor pays.
-5. **Part 5 · Go deeper.** Opens with `FrontierRecap`: Part 2's frontier,
-   small, with one what-if, "if every correlation rose toward +1." The curve
-   sinks toward the straight line between the assets and the least-risk point
-   slides to holding Treasuries alone, which turns "correlations rise in
-   crises" from a fact to memorize into a cost the reader can see. Then
-   `DiversificationModule`, the old tabs: three limits and index weighting,
-   and the waves view of the mechanism last.
+4. **Part 4 · Many stocks** (`StockCountLab`, then `IndexWeightingModule`).
+   The same arithmetic inside one asset class: risk falls to the systematic
+   floor, and only that floor pays. Then "Count isn't what counts," two steps:
+   is the S&P 500 really 500 stocks (effective number, from CRSP), and how
+   indexes weight (price against cap weighting).
+5. **Part 5 · Limits** (`DiversificationModule`, `steps` mode). One storyline
+   in four steps, each answering the question the last raises:
+   1. *The curve keeps changing* (`CorrelationDriftLab`): the stock–Treasury
+      correlation by decade from the real annual returns, and the two-asset
+      curve redrawn with each, against the full-record curve as a ghost. Means
+      and volatilities stay fixed so the shape is correlation's alone. Each
+      decade carries a 95% range, which also serves "estimates wobble."
+   2. *Correlation is timing* (waves): why the curve changes, in a new picture.
+   3. *Timing can jump* (crisis spikes): the waves snap into step in a
+      sell-off. The rule across stock markets; the intro states, from the real
+      record, that US Treasuries mostly lost nothing in big stock drops (2022
+      the exception).
+   4. *It's never clean* (noisy returns).
 
-   *Why frontier before waves (decided 2026-12-28).* By Part 5 the reader has
-   built the frontier for three tabs; it is the representation they own, so
-   the limits are framed as damage to it. The waves are a second
-   representation of objective 1, worth having for readers who want the
-   mechanism again, but as the opening view they sent readers back to Part 1
-   ideas just as the lesson turns to limits. Waves now come last.
+   *Why this order (decided 2026-12-29, replacing a version from 12-28).* The
+   frontier comes first because by Part 5 it is the picture the reader owns,
+   but only works first if it raises the question the next step answers.
+   Real decades do that ("why did the curve change?"); the 12-28 version used
+   a hypothetical "if correlations rose toward +1" and then moved the waves
+   last, which broke the chain the crisis and noise views were built on (both
+   are drawn as waves). The two index views moved to Part 4, where they extend
+   "how many stocks" instead of interrupting a part about correlation.
 6. **Check** (`DiversificationQuiz`).
 
 Each part ends with a one-paragraph takeaway, styled the same way, so a reader
@@ -112,11 +123,11 @@ skimming the takeaways gets the whole argument.
 
 | Tab | Serves | Verdict |
 |---|---|---|
-| Correlations spike in crises | 6 | Kept, and now the first view, right after the recap's what-if. Linked directly from the `crisis` quiz question. |
-| Real returns are noisy | 6 | Kept. |
-| Indexes can be top-heavy | 6 (concentration) | Kept; the region note stays with it. |
-| How an index weights | 6, loosely | Kept for now. The weakest link to the objectives: it is about index construction, not diversification. A candidate to move to an index-investing page. |
-| Why it cancels: waves | 1, 2 (mechanism) | Kept, moved to last (it opened Part 5 until 2026-12-28). Its frontier inset is now redundant with Part 2 and the recap but harmless. |
+| Why it cancels: waves | 1, 2, 6 (mechanism) | Kept, as Part 5 step 2: the explanation for step 1's drifting curve, and the picture steps 3 and 4 build on. Its frontier inset links back to Part 2. |
+| Correlations spike in crises | 6 | Kept, as step 3. Linked directly from the `crisis` quiz question. |
+| Real returns are noisy | 6 | Kept, as step 4. |
+| Indexes can be top-heavy | 5 (count vs weight) | Moved to Part 4, step 1 of "Count isn't what counts"; the region note moved with it. |
+| How an index weights | 5, loosely | Moved to Part 4 beside it. Still the weakest link to the objectives, and still a candidate for an index-investing page. |
 
 ---
 

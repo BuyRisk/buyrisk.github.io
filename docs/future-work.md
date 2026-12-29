@@ -351,11 +351,18 @@ dependencies. Open threads:
   higher rate; Sharpe ratio comparisons; tangency → market portfolio → CAPM
   lab; resampled tangency points (they wobble far more than minimum variance).
   The lab already takes an `ids` prop and draws the borrowing segment.
-- **Hover definitions in the five older tabs** (waves, correlation, noise,
-  concentration, weighting) and in StockCountLab, which they still lack.
-- **Predict cards for objectives 5 and 6**, which have quiz questions only.
-- **"How an index weights"** is the tab least tied to the objectives; consider
-  moving it to an index-investing page.
+- **Hover definitions inside the five older labs** (waves, correlation, noise,
+  concentration, weighting) and in StockCountLab, which they still lack. (The
+  step intros around them, added 2026-12-29, have them.)
+- **A predict card for objective 5**, which has quiz questions only.
+  Objective 6 got one with the decade view (Part 5, step 1).
+- **"How an index weights"** (now in Part 4) is the view least tied to the
+  objectives; consider moving it to an index-investing page.
+- **Decade view with gold or corporate bonds.** `historical-returns` carries
+  only stocks, T-bills and 10-year Treasuries per year, so the decade curve is
+  two-asset. Damodaran's sheet has gold and Baa bonds annually too; emitting
+  them from `reduce-damodaran-returns.mjs` would let it show a three-asset
+  frontier like Part 2's.
 
 ## Curriculum gaps — from the 2026-09-02 site audit
 
