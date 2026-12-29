@@ -859,3 +859,92 @@
 .ls-lesson.is-tabbed .module-tabs-root {
   scroll-margin-top: calc(65px + 3.75rem);
 }
+
+/* Part 5 recap: the frontier, small, with an "if correlations rose" what-if */
+.fr-recap {
+  display: grid;
+  gap: var(--space-sm) var(--space-lg);
+  margin-bottom: var(--space-lg);
+  padding: var(--space-md);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--color-accent) 4%, var(--color-surface));
+}
+@media (min-width: 820px) {
+  .fr-recap {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    align-items: start;
+  }
+  .fr-fine {
+    grid-column: 1 / -1;
+  }
+}
+.fr-text h3 {
+  margin: 0.1rem 0 0.4rem;
+  font-size: var(--step-1);
+}
+.fr-text > p:not(.ls-kicker) {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--step--1);
+  line-height: 1.55;
+}
+.fr-control {
+  display: grid;
+  gap: 0.4rem;
+}
+.fr-right {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-sm);
+}
+.fr-readouts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+  font-family: var(--font-sans);
+  font-size: var(--step--1);
+}
+@media (max-width: 480px) {
+  .fr-readouts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.fr-readouts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  padding: 0.45rem 0.6rem;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+.fr-readouts dt {
+  color: var(--color-text-soft);
+}
+.fr-readouts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.fr-readouts dd strong {
+  font-size: var(--step-1);
+}
+.fr-readouts dd span {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--step--2);
+}
+.fr-readouts dd small {
+  display: block;
+  color: var(--color-muted);
+  font-size: var(--step--2);
+}
+.fr-chart {
+  padding-bottom: var(--space-xs);
+}
+.fr-key--shift {
+  border-top-color: var(--color-warn);
+}
+.fr-fine {
+  margin: 0;
+}

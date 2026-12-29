@@ -7,7 +7,8 @@
 //   Part 3  SafeAssetLab          a safe asset, the capital market line and the
 //                                 tangency portfolio (objective 4)
 //   Part 4  StockCountLab         risk falls to a floor (objective 5)
-//   Part 5  DiversificationModule five more views: mechanism and limits (6)
+//   Part 5  FrontierRecap         the frontier again, if correlations rose
+//           DiversificationModule five more views: limits, then mechanism (6)
 //   Check   DiversificationQuiz   one or two questions per objective
 // Math terms explain themselves on hover via Term.astro / Term.tsx, backed by
 // the glossary so the two never disagree.
@@ -16,6 +17,7 @@ import TwoAssetFrontierLab from "../../components/TwoAssetFrontierLab.tsx";
 import FrontierLab from "../../components/FrontierLab.tsx";
 import SafeAssetLab from "../../components/SafeAssetLab.tsx";
 import StockCountLab from "../../components/StockCountLab.tsx";
+import FrontierRecap from "../../components/FrontierRecap.tsx";
 import DiversificationModule from "../../components/DiversificationModule.tsx";
 import DiversificationQuiz from "../../components/DiversificationQuiz.tsx";
 import Term from "../../components/Term.astro";
@@ -35,7 +37,7 @@ const PARTS: (LessonPart & { also?: string[] })[] = [
   { id: "frontier", tab: "The frontier", kicker: "Part 2" },
   { id: "safe-asset", tab: "A safe asset", kicker: "Part 3" },
   { id: "how-many", tab: "How many stocks", kicker: "Part 4" },
-  { id: "limits", tab: "Limits", kicker: "Part 5", also: ["waves", "correlation", "noise", "concentration", "weighting"] },
+  { id: "limits", tab: "Limits", kicker: "Part 5", also: ["correlation", "noise", "concentration", "weighting", "waves"] },
   { id: "check", tab: "Self-check", kicker: "Check" },
 ];
 ---
@@ -225,15 +227,17 @@ const PARTS: (LessonPart & { also?: string[] })[] = [
       <p class="ls-kicker">Part 5 · Go deeper</p>
       <h2>Why it works, and where the free lunch runs out</h2>
       <p>
-        The first view shows the mechanism another way: each asset as a wave, canceling when out of phase. The rest
-        are the limits. <strong>Correlations spike in crises</strong>: the single ρ in the formula is an average,
+        It opens with the frontier from Part 2, to show what the views below put at risk. Then the limits.
+        <strong>Correlations spike in crises</strong>: the single ρ in the formula is an average,
         and in big moves assets lurch together. <strong>Real returns are noisy</strong>: cancellation is partial and
         never perfectly risk-free. <strong>Indexes can be top-heavy</strong>: a
         <Term k="Cap-weighted index">cap-weighted index</Term> can ride on a handful of giants, measured by its
         <Term k="Effective number of stocks">effective number of stocks</Term>. And <strong>how an index
-        weights</strong> shows why a <Term k="Price-weighted index">price-weighted</Term> one distorts.
+        weights</strong> shows why a <Term k="Price-weighted index">price-weighted</Term> one distorts. The last
+        view draws the mechanism another way: each asset as a wave, canceling when out of phase.
       </p>
     </div>
+    <FrontierRecap client:visible />
     <DiversificationModule client:idle />
     <RegionNote kind="data">
       The <strong>Indexes can be top-heavy</strong> tab uses US data — the S&amp;P 500's own constituents (CRSP).

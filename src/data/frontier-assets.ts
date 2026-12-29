@@ -46,11 +46,23 @@ export const FRONTIER_ASSETS: Record<FrontierId, FrontierAsset> = Object.fromEnt
 /** Historical correlation of two assets' annual returns. */
 export const histCorr = (a: FrontierId, b: FrontierId): number => assetStats.correlation[a][b];
 
-/** Means, volatilities and covariance matrix for a chosen subset, in order. */
-export function statsFor(ids: readonly FrontierId[]): { mus: number[]; sigmas: number[]; cov: number[][] } {
+/**
+ * Means, volatilities and covariance matrix for a chosen subset, in order.
+ *
+ * `towardOne` (0 to 1) is a what-if: every correlation moves that fraction of
+ * the way to +1, ρ' = ρ + s(1 − ρ). The blended matrix is (1 − s)·C + s·J,
+ * with J the all-ones matrix, a mix of two valid correlation matrices, so it
+ * stays a valid one. Means and volatilities are left alone, to isolate what
+ * correlation does.
+ */
+export function statsFor(
+  ids: readonly FrontierId[],
+  towardOne = 0
+): { mus: number[]; sigmas: number[]; cov: number[][] } {
   const mus = ids.map((id) => FRONTIER_ASSETS[id].mu);
   const sigmas = ids.map((id) => FRONTIER_ASSETS[id].sigma);
-  const C = ids.map((a) => ids.map((b) => (a === b ? 1 : histCorr(a, b))));
+  const s = Math.min(1, Math.max(0, towardOne));
+  const C = ids.map((a) => ids.map((b) => (a === b ? 1 : histCorr(a, b) + s * (1 - histCorr(a, b)))));
   return { mus, sigmas, cov: covarianceMatrix(C, sigmas) };
 }
 

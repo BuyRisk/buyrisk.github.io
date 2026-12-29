@@ -89,8 +89,20 @@ Concrete before abstract, two assets before many, one idea per part.
    separation in one card.
 4. **Part 4 · Many stocks** (`StockCountLab`). The same arithmetic inside one
    asset class: risk falls to the systematic floor, and only that floor pays.
-5. **Part 5 · Go deeper** (`DiversificationModule`, the old tabs). One view of
-   the mechanism (waves) and four limits.
+5. **Part 5 · Go deeper.** Opens with `FrontierRecap`: Part 2's frontier,
+   small, with one what-if, "if every correlation rose toward +1." The curve
+   sinks toward the straight line between the assets and the least-risk point
+   slides to holding Treasuries alone, which turns "correlations rise in
+   crises" from a fact to memorize into a cost the reader can see. Then
+   `DiversificationModule`, the old tabs: three limits and index weighting,
+   and the waves view of the mechanism last.
+
+   *Why frontier before waves (decided 2026-12-28).* By Part 5 the reader has
+   built the frontier for three tabs; it is the representation they own, so
+   the limits are framed as damage to it. The waves are a second
+   representation of objective 1, worth having for readers who want the
+   mechanism again, but as the opening view they sent readers back to Part 1
+   ideas just as the lesson turns to limits. Waves now come last.
 6. **Check** (`DiversificationQuiz`).
 
 Each part ends with a one-paragraph takeaway, styled the same way, so a reader
@@ -100,11 +112,11 @@ skimming the takeaways gets the whole argument.
 
 | Tab | Serves | Verdict |
 |---|---|---|
-| Why it cancels: waves | 1, 2 (mechanism) | Kept, as the opening view of Part 5. Its frontier inset is now redundant with Part 2 but harmless. |
-| Correlations spike in crises | 6 | Kept. Linked directly from the `crisis` quiz question. |
+| Correlations spike in crises | 6 | Kept, and now the first view, right after the recap's what-if. Linked directly from the `crisis` quiz question. |
 | Real returns are noisy | 6 | Kept. |
 | Indexes can be top-heavy | 6 (concentration) | Kept; the region note stays with it. |
 | How an index weights | 6, loosely | Kept for now. The weakest link to the objectives: it is about index construction, not diversification. A candidate to move to an index-investing page. |
+| Why it cancels: waves | 1, 2 (mechanism) | Kept, moved to last (it opened Part 5 until 2026-12-28). Its frontier inset is now redundant with Part 2 and the recap but harmless. |
 
 ---
 

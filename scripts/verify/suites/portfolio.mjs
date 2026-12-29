@@ -10,7 +10,7 @@
  * motion.
  */
 import { suite } from "../harness.mjs";
-import { data, lib } from "../load.mjs";
+import { data, lib, load } from "../load.mjs";
 
 /** Sample Pearson correlation of two equal-length series. */
 function corr(a, b) {
@@ -577,4 +577,56 @@ suite("portfolio", async (t) => {
   const lamT = TR.weights.reduce((s, w, i) => s + w * ex[i], 0) / TR.weights.reduce((s, w, i) => s + w * g[i], 0);
   t.every("held assets satisfy e_i = λ(Σw)_i", TR.weights.map((w, i) => [w, i]).filter(([w]) => w > 1e-7), ([, i]) => Math.abs(ex[i] - lamT * g[i]) < 1e-9);
   t.every("unheld assets satisfy e_i ≤ λ(Σw)_i", TR.weights.map((w, i) => [w, i]).filter(([w]) => w <= 1e-7), ([, i]) => ex[i] <= lamT * g[i] + 1e-9);
+  t.group("if correlations rose (the Part 5 recap's what-if)");
+  // statsFor(ids, s) moves every correlation the fraction s of the way to +1.
+  // Each check below follows from the model, not from the code.
+  const FA = await load("src/data/frontier-assets.ts");
+  const rIds = ["us-stocks", "treasuries", "gold"];
+  const corrOf = (cov, i, j) => cov[i][j] / Math.sqrt(cov[i][i] * cov[j][j]);
+  const half = FA.statsFor(rIds, 0.5);
+  t.every("at s = 0.5 every correlation is halfway to +1, (ρ + 1) / 2", [[0, 1], [0, 2], [1, 2]], ([i, j]) =>
+    Math.abs(corrOf(half.cov, i, j) - (FA.histCorr(rIds[i], rIds[j]) + 1) / 2) < 1e-12);
+  t.ok("means and volatilities are untouched", half.mus.every((m, i) => m === FA.FRONTIER_ASSETS[rIds[i]].mu) &&
+    half.sigmas.every((v, i) => Math.abs(Math.sqrt(half.cov[i][i]) - v) < 1e-12));
+  t.ok("s outside [0, 1] is clamped", FA.statsFor(rIds, 2).cov[0][1] === FA.statsFor(rIds, 1).cov[0][1] &&
+    FA.statsFor(rIds, -1).cov[0][1] === FA.statsFor(rIds, 0).cov[0][1]);
+  // At exactly s = 1 the matrix is singular and only one-asset portfolios
+  // solve, so the recap stops at 0.99 (its MAX_S) and so does this grid.
+  const grid = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99];
+  // (1−s)C + sJ mixes two valid correlation matrices, so it stays positive
+  // semidefinite; strictly definite below s = 1, where Cholesky must succeed.
+  // The library's cholesky floors a non-positive pivot instead of failing, so
+  // the test is that L·Lᵀ rebuilds the matrix: a floored pivot would not.
+  t.every("the blended covariance stays positive definite for s < 1 (L·Lᵀ rebuilds it)", grid, (v) => {
+    const C = FA.statsFor(rIds, v).cov;
+    const L = P.cholesky(C);
+    return C.every((row, i) => row.every((c, j) => Math.abs(L[i].reduce((acc, l, k) => acc + l * L[j][k], 0) - c) < 1e-12));
+  });
+  // For any long-only w, σ²(w; s) = (1−s)·wᵀΣw + s·(wᵀσ)², and (wᵀσ)² ≥ wᵀΣw
+  // because no correlation exceeds 1. So every portfolio's risk rises with s,
+  // and so must the minimum risk and fall the best return at a fixed risk.
+  const curves = grid.map((v) => {
+    const st = FA.statsFor(rIds, v);
+    const Fv = P.exactFrontier(st.mus, st.cov, 40);
+    return { mv: Fv.minVar, at12: P.efficientAtVol(st.mus, st.cov, 0.12, Fv.minVar) };
+  });
+  t.every("least reachable risk never falls as correlations rise", curves.slice(1), (c, k) => c.mv.vol >= curves[k].mv.vol - 1e-12);
+  t.every("best return at 12% risk never rises as correlations rise", curves.slice(1), (c, k) => c.at12.mu <= curves[k].at12.mu + 1e-9);
+  // At s = 1 a long-only portfolio's risk is the weighted average of its
+  // assets' risks, so nothing is safer than the least volatile asset alone.
+  const tIdx = rIds.indexOf("treasuries");
+  const st1 = FA.statsFor(rIds, 1);
+  const mv1 = P.minVariancePortfolio(st1.mus, st1.cov, null);
+  t.near("at s = 1 the least-risk portfolio is the least volatile asset, alone", mv1.weights[tIdx], 1, 1e-9);
+  t.near("…with exactly that asset's volatility", mv1.vol, FA.FRONTIER_ASSETS.treasuries.sigma, 1e-9);
+  // …and the efficient set closes in on the straight chord from Treasuries to
+  // stocks (gold sits below it). At 12% risk the chord's return is read off
+  // the line between the two points. At s = 0.99 the curve's remaining bow is
+  // about w(1−w)σ₁σ₂(1−ρ')/σ in risk, under 0.1 point here, so it must sit
+  // above the chord by less than that, and above it, never below.
+  const [st0, tr0] = [FA.FRONTIER_ASSETS["us-stocks"], FA.FRONTIER_ASSETS.treasuries];
+  const chord = tr0.mu + ((0.12 - tr0.sigma) / (st0.sigma - tr0.sigma)) * (st0.mu - tr0.mu);
+  const gap99 = curves[curves.length - 1].at12.mu - chord;
+  t.ok("at s = 0.99, return at 12% risk is within 0.1 point above the Treasuries–stocks chord", gap99 >= -1e-12 && gap99 < 0.001);
+  t.every("…and the gap over the chord shrinks as correlations rise", curves.slice(1), (c, k) => c.at12.mu - chord <= curves[k].at12.mu - chord + 1e-9);
 });
