@@ -213,3 +213,17 @@ lives only on the T7 at `E:\Finance\data\sources`), which is why generated
 outputs under `src/data/generated/` are committed. And **Claude's memory is
 per-machine** (`C:\Users\<user>\.claude\`), so anything durable belongs in
 this file or in `WORKSTATIONS.md`, not in memory alone.
+
+## Data and storage
+
+**This repo is public, and so is the site it builds.** Anything committed is visible
+to anyone, permanently.
+
+- **CRSP/WRDS aggregates are allowed** here and on BuyRisk.org (Colin, 2026-12-29):
+  counts, shares, curves and figures, such as `src/data/generated/crsp-diversification.ts`
+  and `crsp-superstock.ts`. `data/sources/crsp/.gitignore` admits only the README, the
+  pull manifests and those aggregate outputs.
+- **Raw pulls and security-level rows never enter the repo.** They stay in the local
+  licensed data library, which never syncs.
+
+Standard: global `~/.claude/CLAUDE.md`, *Data and storage standards*. Policy questions and changes go through the governance chat in `C:\USB drive backup` on the desktop.
